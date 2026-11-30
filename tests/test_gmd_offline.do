@@ -152,7 +152,7 @@ check `=_rc==0' "network(YES) accepted"
 
 di _n "=== package update notice compares versions numerically"
 * Subprograms of an ado-file are private to it; run the file to call one.
-cap program drop gmd_unchanged gmd_source_file gmd_resolve_vars gmd_local_versions gmd_find_version gmd_newer
+cap program drop gmd_print_gmd gmd_unchanged gmd_source_file gmd_resolve_vars gmd_local_versions gmd_find_version gmd_newer
 qui run "`root'/stata/gmd.ado"
 gmd_newer "2.0.0" "2.1.0"
 check `=r(newer)==0' "older published version gives no update notice"
@@ -210,6 +210,18 @@ cap noi outhas "Data version" : gmd, print(GMD)
 check `=_rc==0 & r(found)==0 & r(rc)==0' "print(GMD) offline leaves the unknown version out"
 cap noi outhas "Data version: 2026_03." : gmd, print(GMD) version(2026_03)
 check `=_rc==0 & r(found)==1 & r(rc)==0' "print(GMD) offline reports the version typed"
+
+di _n "=== offline: country() needs no server; codes are checked after loading"
+cap noi gmd nGDP, version(2025_09) country(usa, fra) years(2000)
+check `=_rc==0 & _N==2 & "`r(version)'"=="2025_09"' "pinned local version with several country codes loads offline"
+cap noi gmd nGDP, version(2025_09) country(ZZZ)
+check `=_rc==498' "pinned local version offline: invalid code rejected after loading"
+cap noi gmd nGDP, country(USA) years(2000)
+check `=_rc==0 & _N==1' "most recent local version with country() loads offline"
+cap noi gmd nGDP, country(USA ZZZ)
+check `=_rc==498' "no version pinned offline: invalid code among several rejected"
+cap noi outhas "country(load) is no longer available" : gmd, country(load)
+check `=_rc==0 & r(found)==1 & r(rc)==198' "country(load) rejected offline as well"
 
 * ---- always restore the proxy settings ----
 cap noi set httpproxy `old_proxy'

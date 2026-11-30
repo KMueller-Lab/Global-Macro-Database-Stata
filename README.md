@@ -35,7 +35,7 @@ Simply typing `gmd` loads the complete dataset: the most recent local copy if yo
 | Option | Description |
 | --- | --- |
 | `version(YYYY_MM)` | Load a specific version of the database (e.g., `2026_09`) for reproducibility. `version(current)` loads the most recent online version. `version(list)` lists all available versions. |
-| `country(ISO3)` | Filter data for specific countries (e.g., `USA`, `GBR`). `country(list)` lists available codes; `country(load)` loads the ISO3-to-name table. |
+| `country(ISO3)` | Filter data for specific countries (e.g., `USA`, `GBR`). `country(list)` lists available codes. Codes are checked against that list before the data are downloaded. |
 | `years(numlist)` | Keep only the given years, e.g. `years(2000/2020)`. |
 | `income(group)` | Keep only countries in the given World Bank income group(s): `High income`, `Upper middle income`, `Lower middle income`, `Low income` (abbreviations `H`, `UM`, `LM`, `L` accepted). |
 | `vars(list)` | List all available variables with definitions and units. |

@@ -25,6 +25,14 @@ program define gmd, rclass
         }
     }
 
+    * country(load) was removed from the package: it must not be read as an
+    * ISO3 code. The country list is printed by country(list).
+    if "`country'" == "load" {
+        di as err "country(load) is no longer available."
+        di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
+        exit 198
+    }
+
     * vars() only accepts list or load
     if "`vars'" != "" & "`vars'" != "list" & "`vars'" != "load" {
         di as err "Invalid option for vars(). Valid arguments are 'list' or 'load'."
@@ -192,15 +200,15 @@ program define gmd, rclass
 
     * A pinned version that is already stored locally needs no internet access:
     * load exactly that file and skip the version check. Calls that read other
-    * files from the server (raw, sources, cite, vars, country list/load, save)
+    * files from the server (raw, sources, cite, vars, country list, save)
     * still go through the check below.
-    local main_call = ("`raw'`sources'`cite'`vars'`print'" == "" & "`country'" != "list" & "`country'" != "load")
+    local main_call = ("`raw'`sources'`cite'`vars'`print'" == "" & "`country'" != "list")
     local skip_net = 0
 
     * save() stores the main dataset; it has no meaning for the other calls
     if `save_specified' & (!`main_call' | "`version'" == "list") {
         di as err "save() can only be used when loading the main GMD dataset."
-        di as text "It cannot be combined with raw, sources(), cite(), vars(), country(list|load) or version(list)."
+        di as text "It cannot be combined with raw, sources(), cite(), vars(), country(list) or version(list)."
         exit 198
     }
     if regexm("`version'", "^[0-9][0-9][0-9][0-9]_[0-9][0-9]$") & !`save_specified' & `main_call' {
@@ -519,23 +527,9 @@ program define gmd, rclass
     }
 
 ********************************************************************************
-* Country helpers: load or display the country list
-* Handled before the data-loading branches so they never load a dataset first.
+* Country helper: display the country list
+* Handled before the data-loading branches so it never loads a dataset first.
 ********************************************************************************
-
-    * Helper: Load country list
-    if "`country'" == "load" {
-        preserve
-        cap use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/countrylist.dta", clear
-        if _rc != 0 {
-            di `"Unable to access country list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
-            restore
-            exit 498
-        }
-        restore, not
-        gmd_unchanged
-        exit
-    }
 
     * Helper: Display country list
     if "`country'" == "list" {
@@ -570,6 +564,55 @@ program define gmd, rclass
         qui set linesize `old_linesize'
         restore
         exit
+    }
+
+********************************************************************************
+* Country codes: check before any dataset is downloaded or loaded
+* The codes typed in country() are compared with the country list on the
+* server, so that a mistyped code stops the call before the data are fetched.
+* The list is not versioned and describes the most recent release; earlier
+* releases hold a few codes it lacks (e.g. MAF, UMI). The check is therefore
+* made only for the most recent version and for sources(), whose files are not
+* versioned either. In all other cases, and whenever the list cannot be read
+* (no internet access, or a pinned version loaded from the local copy without
+* the version check), nothing is rejected here and the check after loading,
+* further below, decides.
+********************************************************************************
+
+    if "`country'" != "" & "`country'" != "list" & "`vars'" == "" & !inlist("`sources'", "list", "load") & !`skip_net' & "`internet'" == "" {
+
+        * The version that will be loaded: without version(), a local copy is
+        * used when there is one, and it may be older than the latest release
+        local check_version "`selected_version'"
+        if "`raw'`sources'" == "" & !`save_specified' & "`version'" == "" & `"`datadir'"' != "" {
+            gmd_local_versions `"`datadir'"'
+            if "`r(latest)'" != "" local check_version "`r(latest)'"
+        }
+
+        if "`sources'" != "" | ("`latest_version'" != "" & "`check_version'" == "`latest_version'") {
+            local iso_typed = trim(itrim(upper(subinstr("`country'", ",", " ", .))))
+            local known_iso ""
+            preserve
+            cap use ISO3 using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/countrylist.dta", clear
+            if _rc == 0 {
+                cap levelsof ISO3, local(known_iso) clean
+            }
+            restore
+            if "`known_iso'" != "" {
+                local invalid_countries : list iso_typed - known_iso
+                local invalid_countries : list uniq invalid_countries
+                if "`invalid_countries'" != "" {
+                    if wordcount("`invalid_countries'") == 1 {
+                        di as err "`invalid_countries' is not a valid ISO3 code"
+                    }
+                    else {
+                        di as err "`invalid_countries' are not valid ISO3 codes"
+                    }
+                    di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
+                    exit 498
+                }
+            }
+        }
     }
 
 ********************************************************************************
@@ -976,7 +1019,7 @@ program define gmd, rclass
 	* automatically, as use would.
 	
     * --- BRANCH 4: MAIN DATASET ---		
-    * Only runs if country is not load/list AND no other data was loaded above
+    * Only runs if country is not list AND no other data was loaded above
     if "`anything'" != "" & "`raw'" == "" & "`sources'" == "" {
 
         * Variable names are matched case-insensitively (ngdp loads nGDP) and
@@ -1015,8 +1058,11 @@ program define gmd, rclass
     }
 
 ********************************************************************************
-* Country option (helpers & filtering)
-* Applies to whichever dataset is currently loaded in memory
+* Country option (filtering)
+* Applies to whichever dataset is currently loaded in memory. The codes were
+* already checked against the country list before loading when that was
+* possible (see the pre-download check above); the checks here remain for the
+* other cases and for countries without data in the loaded file.
 ********************************************************************************
     
     * Actual filtering 
@@ -1032,7 +1078,6 @@ program define gmd, rclass
             if `r(N)' == 0 {                    
                 di as err "Country code is invalid or no data for this country in source."
 				di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
-				di as text "To load the list of countries: " "{stata gmd, country(load):gmd, country(load)}"
                 exit 498
             }
             else {
@@ -1068,7 +1113,6 @@ program define gmd, rclass
 					di as err "`invalid_countries' are not valid ISO3 codes"
 				}
 				di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
-				di as text "To load the list of countries: " "{stata gmd, country(load):gmd, country(load)}"
 				qui keep if keep_country == 1 
 				drop keep_country
                 exit 498

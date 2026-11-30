@@ -155,7 +155,6 @@ check `=_rc==0' "second gmd call needs no clear after a plain gmd load"
 gmd, vars(load)
 gmd, cite(load)
 gmd, sources(load)
-gmd, country(load)
 gmd, sources(IMF_WEO)
 gmd nGDP, raw country(USA)
 gmd nGDP, country(USA)
@@ -184,6 +183,56 @@ check `=_rc==498' "invalid variable rejected"
 cap noi gmd nGDP, country(ZZZ)
 check `=_rc==498' "invalid country rejected"
 check `=c(changed)==0' "failed filter restores previous data unchanged"
+
+* ---- country codes are checked before the data are fetched ----
+* (the scratch data folder holds the most recent version and 2025_09)
+di _n "=== country(): codes checked before any load or download"
+gmd pop, country(USA) years(2000)
+outhas "ZZZ is not a valid ISO3 code" : gmd nGDP, country(ZZZ)
+check `=r(found)==1 & r(rc)==498' "invalid ISO3 code rejected and named"
+cap confirm variable pop, exact
+check `=_rc==0 & _N==1 & c(changed)==0' "the rejection leaves the data in memory as they were"
+outhas "Loading the local version" : gmd nGDP, country(USA) years(2000)
+check `=r(found)==1 & r(rc)==0' "control: a valid code reaches the load step"
+outhas "Loading the local version" : gmd nGDP, country(ZZZ)
+check `=r(found)==0 & r(rc)==498' "an invalid code stops before the load step"
+outhas "ZZZ QQQ are not valid ISO3 codes" : gmd nGDP, country(usa, zzz qqq)
+check `=r(found)==1 & r(rc)==498' "invalid codes among several rejected and named"
+outhas "Loading the local version" : gmd nGDP, country(usa, zzz qqq)
+check `=r(found)==0 & r(rc)==498' "invalid codes among several stop before the load step"
+cap noi gmd nGDP, country(ZZZ) save("`scratch'/proj")
+check `=_rc==498' "invalid code with save() rejected"
+cap confirm file "`scratch'/proj/GMD_`latest'.dta"
+check `=_rc!=0' "invalid code with save(): nothing downloaded or saved"
+gmd nGDP, country(usa, fra) years(2000)
+qui levelsof ISO3, local(isos) clean
+check `="`isos'"=="FRA USA" & _N==2' "lower-case, comma-separated codes still load"
+outhas "ZZZ is not a valid ISO3 code" : gmd nGDP, raw country(ZZZ)
+check `=r(found)==1 & r(rc)==498' "raw: invalid code rejected before the download"
+outhas "ZZZ is not a valid ISO3 code" : gmd nGDP, sources(IMF_WEO) country(USA ZZZ)
+check `=r(found)==1 & r(rc)==498' "sources(): invalid code rejected before the download"
+cap noi gmd, vars(list) country(ZZZ)
+check `=_rc==0' "calls that load no dataset ignore country() as before"
+
+* An earlier release holds codes that the country list lacks (MAF in 2025_09).
+* The list describes the most recent version only, so such a code must load.
+copy "`scratch'/data/GMD_2025_09.dta" "`scratch'/proj/GMD_2025_09.dta", replace
+cd "`scratch'/proj"
+cap noi gmd, country(MAF)
+check `=_rc==0 & _N>0 & "`r(version)'"=="2025_09"' "code absent from the list but present in an earlier local version loads"
+cap noi gmd nGDP, country(ZZZ)
+check `=_rc==498' "earlier local version: invalid code rejected after loading"
+cd "`root'"
+
+* ---- country(load) was removed ----
+di _n "=== country(load) removed"
+gmd pop, country(USA) years(2000)
+outhas "country(load) is no longer available" : gmd, country(load)
+check `=r(found)==1 & r(rc)==198' "country(load) rejected with rc 198"
+cap noi gmd, country(LOAD)
+check `=_rc==198' "country(LOAD) rejected, not read as an ISO3 code"
+cap confirm variable pop, exact
+check `=_rc==0 & _N==1' "country(load) rejection leaves the data in memory"
 cap noi gmd nGDP, years(1000)
 check `=_rc==498' "no observations for years() rejected"
 cap noi gmd nGDP, version(1999_01)
@@ -292,8 +341,6 @@ cap confirm variable pop, exact
 check `=_rc==0 & _N==1' "failed raw filter restores the previous data"
 
 * ---- load helpers ----
-gmd, country(load)
-check `=_N>0' "country(load)"
 gmd, vars(load)
 check `=_N>0' "vars(load)"
 gmd, cite(load)
