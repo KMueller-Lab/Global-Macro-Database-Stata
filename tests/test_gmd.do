@@ -33,6 +33,26 @@ program define check
 end
 global fails 0
 
+* Run a command and report whether its output contains a text:
+*   outhas "text" : command
+* r(found) is 1 when the text was printed, r(rc) is the command's return code.
+program define outhas, rclass
+    gettoken needle 0 : 0
+    gettoken colon 0 : 0, parse(":")
+    local ls = c(linesize)
+    tempfile out
+    set linesize 255
+    cap log close outhas
+    qui log using `"`out'"', text replace name(outhas)
+    cap noi `0'
+    local rc = _rc
+    qui log close outhas
+    set linesize `ls'
+    mata: st_local("found", strofreal(sum(strpos(cat(st_local("out")), st_local("needle")) :> 0) > 0))
+    return scalar found = `found'
+    return scalar rc = `rc'
+end
+
 * ---- info-only calls (small helper files only) ----
 di _n "=== version(list)"
 gmd, version(list)
@@ -52,6 +72,30 @@ check `=scalar(cit_text)==42 & scalar(tmp_line)==7' "user scalars survive cite()
 scalar drop cit_text tmp_line
 di _n "=== print(GMD)"
 gmd, print(GMD)
+
+* ---- cite(GMD) and print(GMD) report the data version ----
+di _n "=== data version in cite(GMD) and print(GMD)"
+qui import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/versions.csv", clear varnames(1)
+gsort -versions
+local latest = versions[1]
+local latest_tex = subinstr("`latest'", "_", "\_", .)
+clear
+outhas "note = {Data version: `latest_tex'}" : gmd, cite(GMD)
+check `=r(found)==1 & r(rc)==0' "cite(GMD) reports the most recent version"
+outhas "note = {Data version: 2026\_03}" : gmd, cite(GMD) version(2026_03)
+check `=r(found)==1 & r(rc)==0' "cite(GMD) version() reports that version"
+outhas "Data version" : gmd, cite(lehbib2025gmd) version(2026_03)
+check `=r(found)==0 & r(rc)==0' "other BibTeX entries carry no data version"
+outhas "Data version: `latest'." : gmd, print(GMD)
+check `=r(found)==1 & r(rc)==0' "print(GMD) reports the most recent version"
+outhas "Data version: 2026_03." : gmd, print(GMD) version(2026_03)
+check `=r(found)==1 & r(rc)==0' "print(GMD) version() reports that version"
+outhas "Data version" : gmd, print(Stata) version(2026_03)
+check `=r(found)==0 & r(rc)==0' "print(Stata) carries no data version"
+cap noi gmd, cite(GMD) version(1999_01)
+check `=_rc==498' "cite(GMD) with an unknown version rejected"
+cap noi gmd, print(GMD) version(1999_01)
+check `=_rc==498' "print(GMD) with an unknown version rejected"
 
 * ---- save(): the only full downloads in this suite ----
 di _n "=== save() to nonexistent folder: expect error (no download)"

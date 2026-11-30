@@ -28,6 +28,26 @@ program define check
 end
 global fails 0
 
+* Run a command and report whether its output contains a text:
+*   outhas "text" : command
+* r(found) is 1 when the text was printed, r(rc) is the command's return code.
+program define outhas, rclass
+    gettoken needle 0 : 0
+    gettoken colon 0 : 0, parse(":")
+    local ls = c(linesize)
+    tempfile out
+    set linesize 255
+    cap log close outhas
+    qui log using `"`out'"', text replace name(outhas)
+    cap noi `0'
+    local rc = _rc
+    qui log close outhas
+    set linesize `ls'
+    mata: st_local("found", strofreal(sum(strpos(cat(st_local("out")), st_local("needle")) :> 0) > 0))
+    return scalar found = `found'
+    return scalar rc = `rc'
+end
+
 * Two versions side by side. The 2026_06 file is a marked copy of 2025_09, so
 * the test can tell which file was loaded without a second download.
 confirm file "`scratch'/data/GMD_2025_09.dta"
@@ -180,6 +200,16 @@ cap noi gmd, sources(IMF_WEO)
 check `=_rc==498' "sources() offline rejected"
 cap noi gmd, version(2025_12) save()
 check `=_rc==498' "save() offline rejected"
+cap noi gmd, cite(GMD)
+check `=_rc==498' "cite(GMD) offline rejected"
+
+di _n "=== offline: print(GMD) still prints, with a version only when one is typed"
+cap noi outhas "(NBER Working Paper No. 33714)." : gmd, print(GMD)
+check `=_rc==0 & r(found)==1 & r(rc)==0' "print(GMD) offline prints the citation"
+cap noi outhas "Data version" : gmd, print(GMD)
+check `=_rc==0 & r(found)==0 & r(rc)==0' "print(GMD) offline leaves the unknown version out"
+cap noi outhas "Data version: 2026_03." : gmd, print(GMD) version(2026_03)
+check `=_rc==0 & r(found)==1 & r(rc)==0' "print(GMD) offline reports the version typed"
 
 * ---- always restore the proxy settings ----
 cap noi set httpproxy `old_proxy'

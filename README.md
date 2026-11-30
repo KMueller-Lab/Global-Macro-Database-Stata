@@ -41,8 +41,8 @@ Simply typing `gmd` loads the complete dataset: the most recent local copy if yo
 | `vars(list)` | List all available variables with definitions and units. |
 | `sources(name)` | Load cleaned raw data for a specific source (e.g., `IMF_IFS`). `sources(list)` lists available sources. |
 | `raw` | Load all raw data sources for a single specified variable. |
-| `cite(key)` | Generate BibTeX citations for a specific source. |
-| `print(type)` | Display APA and Bibtex style citations for `GMD` or `Stata` command. |
+| `cite(key)` | Generate BibTeX citations for a specific source. `cite(GMD)` adds the data version in a `note` field: the one given in `version()`, otherwise the most recent. |
+| `print(type)` | Display APA and Bibtex style citations for `GMD` or `Stata` command. `print(GMD)` ends with the data version, chosen the same way. |
 | `network(yes)` | Bypass internet check and force connection. |
 | `save([folder] [, replace])` | Download the selected version and save it as `GMD_YYYY_MM.dta` in `folder` (default: current working directory). `replace` is required to overwrite an existing file. |
 | `clear` | Allow `gmd` to replace unsaved data in memory (same convention as `use, clear`). |

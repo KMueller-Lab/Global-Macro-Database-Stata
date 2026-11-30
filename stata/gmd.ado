@@ -117,23 +117,25 @@ program define gmd, rclass
 * Print option (Internal Helper)
 * This is called by clickable links to display APA-style citations for the GMD
 ********************************************************************************
+    local print_gmd = 0
     if "`print'" != "" {
         
-        * Print GMD NBER Paper citation
+        * The GMD NBER Paper citation reports the data version, which the
+        * version check further below resolves, so it is printed after it
         if strlower("`print'") == "gmd" {
-            di as text "Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset (NBER Working Paper No. 33714)."
+            local print_gmd = 1
         }
         * Print Stata Journal citation
         else if strlower("`print'") == "stata" {
             di as text "Lehbib, M. & Müller, K. (2025). gmd: The Easy Way to Access the World's Most Comprehensive Macroeconomic Database. Working Paper."
+            * Exit immediately so this helper doesn't run the rest of the program
+            exit
         }
         * Handle invalid print arguments
         else {
             di as err "Invalid option for print(). valid arguments are 'GMD' or 'Stata'."
             exit 198
         }
-        * Exit immediately so this helper doesn't run the rest of the program
-        exit
     }   
 	
 ********************************************************************************
@@ -192,7 +194,7 @@ program define gmd, rclass
     * load exactly that file and skip the version check. Calls that read other
     * files from the server (raw, sources, cite, vars, country list/load, save)
     * still go through the check below.
-    local main_call = ("`raw'`sources'`cite'`vars'" == "" & "`country'" != "list" & "`country'" != "load")
+    local main_call = ("`raw'`sources'`cite'`vars'`print'" == "" & "`country'" != "list" & "`country'" != "load")
     local skip_net = 0
 
     * save() stores the main dataset; it has no meaning for the other calls
@@ -273,6 +275,17 @@ program define gmd, rclass
         }
     }
     else {
+		
+		* print(GMD) shows a fixed citation, so it also works offline. Without
+		* the list of versions the most recent one is unknown: only a version
+		* typed in version() is reported.
+		if `print_gmd' {
+			restore
+			local print_version ""
+			if regexm("`version'", "^[0-9][0-9][0-9][0-9]_[0-9][0-9]$") local print_version "`version'"
+			gmd_print_gmd "`print_version'"
+			exit
+		}
 		
 		* The user either doesn't have internet, or the URL is down. 
 		cap import delimited using "https://raw.githubusercontent.com/KMueller-Lab/Global-Macro-Database/refs/heads/main/data/helpers/versions.csv", clear varnames(1)
@@ -400,6 +413,17 @@ program define gmd, rclass
 
 	
 ********************************************************************************
+* Print option, GMD citation
+* Printed here because it reports the data version resolved above: the version
+* given in version(), otherwise the most recent one.
+********************************************************************************
+    if `print_gmd' {
+        gmd_print_gmd "`selected_version'"
+        exit
+    }
+
+
+********************************************************************************
 * Cite option: Displays or loads BibTeX codes
 ********************************************************************************
 
@@ -458,6 +482,18 @@ program define gmd, rclass
             * Insert a pipe (|) before fields (comma followed by space and word=)
             local p = ustrregexra(`"`p'"', ",\s*([a-zA-Z0-9_]+\s*=)", "," + "|" + "  " + "$1")
             
+            * The GMD entry also reports the data version in a note field: the
+            * version given in version(), otherwise the most recent one. The
+            * underscore is escaped so that the entry compiles in LaTeX. The
+            * last field gets a comma so that the note can follow it.
+            local note_line ""
+            local cite_version "`selected_version'"
+            if regexm("`version'", "^[0-9][0-9][0-9][0-9]_[0-9][0-9]$") local cite_version "`version'"
+            if strlower("`cite'") == "gmd" & "`cite_version'" != "" & !ustrregexm(`"`p'"', "\bnote\s*=", 1) {
+                local note_line = "  note = {Data version: " + subinstr("`cite_version'", "_", "\_", .) + "}"
+                local p = ustrregexra(`"`p'"', ",?\s*\}\s*$", "," + "}")
+            }
+            
             * Insert a pipe (|) before the final closing bracket
             local p = ustrregexra(`"`p'"', "\}\s*$", "|" + "}")
 
@@ -465,6 +501,8 @@ program define gmd, rclass
             while `"`p'"' != "" {
                 local pos = strpos(`"`p'"', "|")
                 if `pos' == 0 {
+                    * The data version goes last, just before the closing bracket
+                    if `"`note_line'"' != "" noi di as text `"`note_line'"'
                     noi di as text `"`p'"'
                     local p ""
                 }
@@ -1195,7 +1233,10 @@ program define gmd, rclass
             di as text `"Website: {browse "https://www.globalmacrodata.com"}"'
             di as text ""
             di as text "When using these data, please cite:"
-            di as text "{stata gmd, cite(GMD):[BibTeX code]} " `"{stata gmd, print(GMD): [APA-style citation]}"'                
+            * (the links pass the loaded version, so the citation reports it)
+            local cite_ver ""
+            if "`selected_version'" != "" local cite_ver " version(`selected_version')"
+            di as text "{stata gmd, cite(GMD)`cite_ver':[BibTeX code]} " `"{stata gmd, print(GMD)`cite_ver': [APA-style citation]}"'
             di as text ""
             di as text "When using the gmd Stata command, please further cite:"
             di as text "{stata gmd, cite(lehbib2025gmd):[BibTeX code]} " `"{stata gmd, print(Stata): [APA-style citation]}"'
@@ -1264,6 +1305,17 @@ program define gmd, rclass
         return local origin "local"
     }
 
+end
+
+********************************************************************************
+* Helper: print the APA-style citation of the GMD paper
+* The data version follows the citation when one is known.
+********************************************************************************
+program define gmd_print_gmd
+    args data_version
+    local citation "Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset (NBER Working Paper No. 33714)."
+    if "`data_version'" != "" local citation "`citation' Data version: `data_version'."
+    di as text "`citation'"
 end
 
 ********************************************************************************

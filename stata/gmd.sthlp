@@ -101,10 +101,12 @@ To obtain the source values that entered a given release, use {cmd:raw} with {cm
 
 {phang}
 {cmd:cite(}{it:string|load}{cmd:)} generates BibTeX citations for a specific source key, which can be easily copy-pasted.
-Type {cmd:gmd, cite(load)} to load the full list of sources and their citation keys into memory.{p_end}
+Type {cmd:gmd, cite(load)} to load the full list of sources and their citation keys into memory.
+The entry for the database itself, {cmd:gmd, cite(GMD)}, has a {cmd:note} field with the data version: the version given in {cmd:version()}, e.g. {cmd:gmd, cite(GMD) version(2026_03)}, and otherwise the most recent version.{p_end}
 
 {phang}
-{cmd:print(}{it:GMD|Stata}{cmd:)} displays APA and BibTeX style citations for the {cmd:GMD} database or the {cmd:gmd} Stata command. This is primarily used by the command's interactive links.{p_end}
+{cmd:print(}{it:GMD|Stata}{cmd:)} displays APA and BibTeX style citations for the {cmd:GMD} database or the {cmd:gmd} Stata command. This is primarily used by the command's interactive links.
+{cmd:print(GMD)} ends with the data version, chosen as in {cmd:cite(GMD)}; without internet access it is shown only when {cmd:version()} is given.{p_end}
 
 {phang}
 {cmd:network(}{it:string}{cmd:)} bypasses the internet connection check and forces the command to attempt a connection. Use this if the automatic check fails but you have internet access. Accepted values are {cmd:yes}, {cmd:y}, {cmd:on}, {cmd:true}, and {cmd:1} (case-insensitive); any other value, including {cmd:no}, is an error. Omit the option to leave the check in place.{p_end}
