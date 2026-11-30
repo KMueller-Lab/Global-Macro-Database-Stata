@@ -16,7 +16,7 @@
 {title:Syntax}
 
 {p 8 17 2}
-{cmdab:gmd} [{it:varlist}] [{cmd:,} {cmdab:ve:rsion(}{it:YYYY_MM|current|list}{cmd:)} {cmdab:cou:ntry(}{it:string|load|list}{cmd:)} {cmdab:y:ears(}{it:numlist}{cmd:)} {cmdab:inc:ome(}{it:string}{cmd:)} {cmdab:r:aw} {cmd:vars(}{it:load|list}{cmd:)} {cmdab:s:ources(}{it:string|load|list}{cmd:)} {cmd:cite(}{it:string|load}{cmd:)} {cmd:print(}{it:string}{cmd:)} {cmdab:n:etwork(}{it:string}{cmd:)} {cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} {cmd:clear}]
+{cmdab:gmd} [{it:varlist}] [{cmd:,} {cmdab:ve:rsion(}{it:YYYY_MM|current|list}{cmd:)} {cmdab:cou:ntry(}{it:string|list}{cmd:)} {cmdab:y:ears(}{it:numlist}{cmd:)} {cmdab:inc:ome(}{it:string}{cmd:)} {cmdab:r:aw} {cmd:vars(}{it:load|list}{cmd:)} {cmdab:s:ources(}{it:string|load|list}{cmd:)} {cmd:cite(}{it:string|load}{cmd:)} {cmd:print(}{it:string}{cmd:)} {cmdab:n:etwork(}{it:string}{cmd:)} {cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} {cmd:clear}]
 
 {marker description}{...}
 {title:Description}
@@ -26,7 +26,7 @@ This command downloads and loads the Global Macro Database (GMD), the
 world's most comprehensive repository of macroeconomic statistics. Users
 can specify which version to load, which variables to keep, and filter for
 specific countries, years, and income groups. Users can also download the underlying data, which means easy
-access to hundreds of cleaned data sources from the original providers. The dataset is
+access to the 167 cleaned data sources from the original providers. The dataset is
 updated quarterly, with occasional patches; versions follow the naming
 convention YYYY_MM. Like {cmd:use}, the command refuses to replace unsaved
 data in memory unless the {cmd:clear} option is specified.
@@ -61,7 +61,7 @@ codes, are likewise case-insensitive.
 {title:Options}
 
 {phang}
-{cmd:version(}{it:YYYY_MM|current|list}{cmd:)} specifies which version of the dataset to load (e.g., 2025_03).
+{cmd:version(}{it:YYYY_MM|current|list}{cmd:)} specifies which version of the dataset to load (e.g., 2026_09).
 The GMD is released on a quarterly basis.
 Specifying a version allows for reproducibility of empirical results; the
 loaded version is always printed at the end of the output.
@@ -73,11 +73,9 @@ A requested version is never replaced by another one: if it is neither stored lo
 {p_end}
 
 {phang}
-{cmd:country(}{it:string|load|list}{cmd:)} filters the data to only include one or several countries, as specified using ISO3 codes 
-(e.g., USA, GBR). Case-insensitive. To see a list of all ISO3 codes, type {cmd:gmd, country(list)}.{p_end}
-
-{phang2}
-Type {cmd:gmd, country(load)} to load the country reference table into memory instead of the dataset. This table maps each ISO3 code to its country name (and related identifiers), and is useful for merging GMD codes with your own data.{p_end}
+{cmd:country(}{it:string|list}{cmd:)} filters the data to only include one or several countries, as specified using ISO3 codes 
+(e.g., USA, GBR). Case-insensitive. To see a list of all ISO3 codes, type {cmd:gmd, country(list)}.
+The codes are checked against that list before any data are downloaded, so a mistyped code stops the command at once. The list describes the most recent version: when an earlier version is loaded, or the list cannot be reached, the codes are checked after the data are loaded.{p_end}
 
 {phang}
 {cmd:years(}{it:numlist}{cmd:)} restricts the loaded data to the specified years. Accepts any Stata {it:numlist}, for example {cmd:years(2000/2020)}, {cmd:years(1990 2000 2010)}, or {cmd:years(2000/2020 2025)}. The filter is applied in memory to the loaded panel after the data and any country selection. It works with the main dataset and with {cmd:raw} data.{p_end}
@@ -97,20 +95,22 @@ This option is implicit when using {cmd:sources()}.{p_end}
 Type {cmd:gmd, sources(list)} to see a list or {cmd:gmd, sources(load)} to load them into the data frame.
 You can specify a {it:varlist} with this option to load only specific variables from that source, and {cmd:country()} to keep only some countries.
 Source datasets are not archived by version: {cmd:sources()} always returns the latest available file and cannot be combined with {cmd:version()}.
-To obtain the source values that entered a given release, use {cmd:raw} with {cmd:version()}, e.g. {cmd:gmd nGDP, raw version(2025_09)}, which returns one column per source for that variable.{p_end}
+To obtain the source values that entered a given release, use {cmd:raw} with {cmd:version()}, e.g. {cmd:gmd nGDP, raw version(2026_09)}, which returns one column per source for that variable.{p_end}
 
 {phang}
 {cmd:cite(}{it:string|load}{cmd:)} generates BibTeX citations for a specific source key, which can be easily copy-pasted.
-Type {cmd:gmd, cite(load)} to load the full list of sources and their citation keys into memory.{p_end}
+Type {cmd:gmd, cite(load)} to load the full list of sources and their citation keys into memory.
+The entry for the database itself, {cmd:gmd, cite(GMD)}, has a {cmd:note} field with the data version: the version given in {cmd:version()}, e.g. {cmd:gmd, cite(GMD) version(2026_03)}, and otherwise the most recent version.{p_end}
 
 {phang}
-{cmd:print(}{it:GMD|Stata}{cmd:)} displays APA and BibTeX style citations for the {cmd:GMD} database or the {cmd:gmd} Stata command. This is primarily used by the command's interactive links.{p_end}
+{cmd:print(}{it:GMD|Stata}{cmd:)} displays APA and BibTeX style citations for the {cmd:GMD} database or the {cmd:gmd} Stata command. This is primarily used by the command's interactive links.
+{cmd:print(GMD)} ends with the data version, chosen as in {cmd:cite(GMD)}; without internet access it is shown only when {cmd:version()} is given.{p_end}
 
 {phang}
 {cmd:network(}{it:string}{cmd:)} bypasses the internet connection check and forces the command to attempt a connection. Use this if the automatic check fails but you have internet access. Accepted values are {cmd:yes}, {cmd:y}, {cmd:on}, {cmd:true}, and {cmd:1} (case-insensitive); any other value, including {cmd:no}, is an error. Omit the option to leave the check in place.{p_end}
 
 {phang}
-{cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} downloads the selected version and saves it locally so it can be reloaded without downloading again. Specify a full path to an existing folder, e.g. {cmd:save("/full/path")}, or {cmd:save()} to use the current working directory. The file is named {cmd:GMD_}{it:YYYY_MM}{cmd:.dta}, where {it:YYYY_MM} is the data version (e.g. {cmd:GMD_2025_09.dta}). If that file already exists, {cmd:gmd} stops with an error unless {cmd:replace} is added, e.g. {cmd:save("/full/path", replace)} or {cmd:save(replace)}. A relative folder, e.g. {cmd:save("data")}, is taken relative to the current working directory and remembered as the full path. {cmd:save()} applies only when loading the main dataset; it cannot be combined with {cmd:raw}, {cmd:sources()}, {cmd:cite()}, {cmd:vars()}, {cmd:country(list)}, {cmd:country(load)}, or {cmd:version(list)}. The chosen folder is remembered for future {cmd:gmd} calls; see {help gmd##storage:Local storage, versions, and internet access}.{p_end}
+{cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} downloads the selected version and saves it locally so it can be reloaded without downloading again. Specify a full path to an existing folder, e.g. {cmd:save("/full/path")}, or {cmd:save()} to use the current working directory. The file is named {cmd:GMD_}{it:YYYY_MM}{cmd:.dta}, where {it:YYYY_MM} is the data version (e.g. {cmd:GMD_2025_09.dta}). If that file already exists, {cmd:gmd} stops with an error unless {cmd:replace} is added, e.g. {cmd:save("/full/path", replace)} or {cmd:save(replace)}. A relative folder, e.g. {cmd:save("data")}, is taken relative to the current working directory and remembered as the full path. {cmd:save()} applies only when loading the main dataset; it cannot be combined with {cmd:raw}, {cmd:sources()}, {cmd:cite()}, {cmd:vars()}, {cmd:country(list)}, or {cmd:version(list)}. The chosen folder is remembered for future {cmd:gmd} calls; see {help gmd##storage:Local storage, versions, and internet access}.{p_end}
 
 {phang}
 {cmd:clear} permits replacing the data currently in memory. Like Stata's own {cmd:use}, {cmd:gmd} refuses to load data when there are unsaved changes in memory; specify {cmd:clear} to proceed and discard them. Data returned by {cmd:gmd} itself is not counted as unsaved work, so consecutive {cmd:gmd} calls do not need {cmd:clear}. Display-only calls such as {cmd:gmd, vars(list)} never touch the data in memory.{p_end}
@@ -158,12 +158,12 @@ replaced by another.
 
 {pstd}
 {bf:When internet access is needed.} A call that pins a version which is
-stored locally, e.g. {cmd:gmd nGDP, version(2025_09)}, reads that file and
+stored locally, e.g. {cmd:gmd nGDP, version(2026_09)}, reads that file and
 does not use the internet at all. Every other call first fetches the list of
 available versions to validate {cmd:version()} and to check for updates.
 Internet access is required to download the dataset (any call without a local
 copy, or with {cmd:save()}), and for {cmd:raw}, {cmd:sources()},
-{cmd:cite()}, {cmd:vars()}, and {cmd:country(list)} or {cmd:country(load)},
+{cmd:cite()}, {cmd:vars()}, and {cmd:country(list)},
 which read helper files from the GMD server. Without internet access,
 {cmd:gmd} reports that the version list could not be reached. If no version
 is pinned (or {cmd:version(current)} is given), it loads the most recent
@@ -182,7 +182,7 @@ check fails although you are online, add {cmd:network(yes)}.
 {phang2}{cmd:. gmd, save()}
 
 {phang}2b. Save a specific version in a project folder, overwriting an existing file:{p_end}
-{phang2}{cmd:. gmd, version(2025_09) save("/full/folder/path", replace)}
+{phang2}{cmd:. gmd, version(2026_09) save("/full/folder/path", replace)}
 
 {phang}3. Load specific variables (e.g., Nominal GDP and Population):{p_end}
 {phang2}{cmd:. gmd nGDP pop}
@@ -190,8 +190,8 @@ check fails although you are online, add {cmd:network(yes)}.
 {phang}4. Load data for a specific country (e.g., Singapore):{p_end}
 {phang2}{cmd:. gmd, country(SGP)}
 
-{phang}5. Load a specific vintage (e.g., September 2025) for reproducibility:{p_end}
-{phang2}{cmd:. gmd, version(2025_09)}
+{phang}5. Load a specific vintage (e.g., September 2026) for reproducibility:{p_end}
+{phang2}{cmd:. gmd, version(2026_09)}
 
 {phang}6. Access raw data for a specific variable:{p_end}
 {phang2}{cmd:. gmd nGDP, raw}
@@ -206,7 +206,7 @@ check fails although you are online, add {cmd:network(yes)}.
 {phang2}{cmd:. gmd nGDP, income("High income")}
 
 {phang}10. Combine filters: upper- and lower-middle-income countries since 2010:{p_end}
-{phang2}{cmd:. gmd nGDP pop, income(UM LM) years(2010/2024)}
+{phang2}{cmd:. gmd nGDP pop, income(UM LM) years(2010/2025)}
 
 {marker results}{...}
 {title:Stored results}
@@ -232,7 +232,7 @@ When {cmd:gmd} loads data into memory (the main dataset, {cmd:raw}, or
 
 {pstd}
 A do-file can use these to guard against loading the wrong vintage, e.g.
-{cmd:assert "`r(version)'" == "2025_09"}.
+{cmd:assert "`r(version)'" == "2026_09"}.
 
 {pstd}
 {bf:Data signatures.} Release files may carry the version they belong to and a
