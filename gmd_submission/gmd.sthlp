@@ -75,7 +75,7 @@ A requested version is never replaced by another one: if it is neither stored lo
 {phang}
 {cmd:country(}{it:string|list}{cmd:)} filters the data to only include one or several countries, as specified using ISO3 codes 
 (e.g., USA, GBR). Case-insensitive. To see a list of all ISO3 codes, type {cmd:gmd, country(list)}.
-The codes are checked against that list before any data are downloaded, so a mistyped code stops the command at once. The list describes the most recent version: when an earlier version is loaded, or the list cannot be reached, the codes are checked after the data are loaded.{p_end}
+The codes are checked against that list before any data are downloaded, for every version, so a mistyped code stops the command at once. The list describes the most recent version; a few territories that only earlier versions contain (MAF, UMI, BES, MYT, TKL) are therefore not accepted. When the list cannot be reached, the codes are checked after the data are loaded.{p_end}
 
 {phang}
 {cmd:years(}{it:numlist}{cmd:)} restricts the loaded data to the specified years. Accepts any Stata {it:numlist}, for example {cmd:years(2000/2020)}, {cmd:years(1990 2000 2010)}, or {cmd:years(2000/2020 2025)}. The filter is applied in memory to the loaded panel after the data and any country selection. It works with the main dataset and with {cmd:raw} data.{p_end}

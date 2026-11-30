@@ -577,47 +577,36 @@ program define gmd, rclass
 * Country codes: check before any dataset is downloaded or loaded
 * The codes typed in country() are compared with the country list on the
 * server, so that a mistyped code stops the call before the data are fetched.
-* The list is not versioned and describes the most recent release; earlier
-* releases hold a few codes it lacks (e.g. MAF, UMI). The check is therefore
-* made only for the most recent version and for sources(), whose files are not
-* versioned either. In all other cases, and whenever the list cannot be read
-* (no internet access, or a pinned version loaded from the local copy without
-* the version check), nothing is rejected here and the check after loading,
-* further below, decides.
+* The check is made for every version. The list is not versioned and describes
+* the most recent release, so the few territories that only earlier releases
+* hold (MAF, UMI, BES, MYT, TKL) are rejected here; they can still be loaded
+* from a local copy of such a release with version() pinned, which skips this
+* check. Whenever the list cannot be read (no internet access, or a pinned
+* version loaded from the local copy without the version check), nothing is
+* rejected here and the check after loading, further below, decides.
 ********************************************************************************
 
     if "`country'" != "" & "`country'" != "list" & "`vars'" == "" & !inlist("`sources'", "list", "load") & !`skip_net' & "`internet'" == "" {
-
-        * The version that will be loaded: without version(), a local copy is
-        * used when there is one, and it may be older than the latest release
-        local check_version "`selected_version'"
-        if "`raw'`sources'" == "" & !`save_specified' & "`version'" == "" & `"`datadir'"' != "" {
-            gmd_local_versions `"`datadir'"'
-            if "`r(latest)'" != "" local check_version "`r(latest)'"
+        local iso_typed = trim(itrim(upper(subinstr("`country'", ",", " ", .))))
+        local known_iso ""
+        preserve
+        cap use ISO3 using "`gmd_root'/helpers/countrylist.dta", clear
+        if _rc == 0 {
+            cap levelsof ISO3, local(known_iso) clean
         }
-
-        if "`sources'" != "" | ("`latest_version'" != "" & "`check_version'" == "`latest_version'") {
-            local iso_typed = trim(itrim(upper(subinstr("`country'", ",", " ", .))))
-            local known_iso ""
-            preserve
-            cap use ISO3 using "`gmd_root'/helpers/countrylist.dta", clear
-            if _rc == 0 {
-                cap levelsof ISO3, local(known_iso) clean
-            }
-            restore
-            if "`known_iso'" != "" {
-                local invalid_countries : list iso_typed - known_iso
-                local invalid_countries : list uniq invalid_countries
-                if "`invalid_countries'" != "" {
-                    if wordcount("`invalid_countries'") == 1 {
-                        di as err "`invalid_countries' is not a valid ISO3 code"
-                    }
-                    else {
-                        di as err "`invalid_countries' are not valid ISO3 codes"
-                    }
-                    di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
-                    exit 498
+        restore
+        if "`known_iso'" != "" {
+            local invalid_countries : list iso_typed - known_iso
+            local invalid_countries : list uniq invalid_countries
+            if "`invalid_countries'" != "" {
+                if wordcount("`invalid_countries'") == 1 {
+                    di as err "`invalid_countries' is not a valid ISO3 code"
                 }
+                else {
+                    di as err "`invalid_countries' are not valid ISO3 codes"
+                }
+                di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
+                exit 498
             }
         }
     }

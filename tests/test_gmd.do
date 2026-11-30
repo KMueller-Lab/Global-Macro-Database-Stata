@@ -220,14 +220,20 @@ check `=r(found)==1 & r(rc)==498' "sources(): invalid code rejected before the d
 cap noi gmd, vars(list) country(ZZZ)
 check `=_rc==0' "calls that load no dataset ignore country() as before"
 
-* An earlier release holds codes that the country list lacks (MAF in 2025_09).
-* The list describes the most recent version only, so such a code must load.
+* The check covers every version. The country list describes the most recent
+* release, so a territory that only an earlier release holds (MAF in 2025_09)
+* is rejected; with the version pinned and stored locally the check is skipped
+* and it loads.
 copy "`scratch'/data/GMD_2025_09.dta" "`scratch'/proj/GMD_2025_09.dta", replace
 cd "`scratch'/proj"
-cap noi gmd, country(MAF)
-check `=_rc==0 & _N>0 & "`r(version)'"=="2025_09"' "code absent from the list but present in an earlier local version loads"
-cap noi gmd nGDP, country(ZZZ)
-check `=_rc==498' "earlier local version: invalid code rejected after loading"
+outhas "Loading the local version" : gmd nGDP, country(ZZZ)
+check `=r(found)==0 & r(rc)==498' "earlier local version: invalid code stops before the load step"
+outhas "ZZZ is not a valid ISO3 code" : gmd nGDP, version(2025_12) country(ZZZ)
+check `=r(found)==1 & r(rc)==498' "earlier version online: invalid code rejected before the download"
+outhas "MAF is not a valid ISO3 code" : gmd, country(MAF)
+check `=r(found)==1 & r(rc)==498' "territory absent from the list is rejected (accepted limit)"
+cap noi gmd, version(2025_09) country(MAF)
+check `=_rc==0 & _N>0 & "`r(version)'"=="2025_09"' "the same territory loads from a pinned local version"
 cd "`root'"
 
 * ---- country(load) was removed ----
