@@ -1282,9 +1282,9 @@ program define gmd, rclass
             drop `v'
         }
     }
-    qui describe
     
     * Dynamic variable count: Subtract identifiers from total count
+	qui describe
     local n_vars = r(k)
     foreach v in ISO3 year id countryname {
         cap confirm variable `v', exact
