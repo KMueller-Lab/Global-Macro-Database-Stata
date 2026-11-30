@@ -85,10 +85,11 @@ The codes are checked against that list before any data are downloaded, so a mis
 
 {phang}
 {cmd:raw} loads all raw data sources for a single specified variable. Requires specifying exactly one variable in {it:varlist}.
+For releases after 2026_09 the raw data are read from a Stata file whose variables are labelled; for earlier releases they are read from a CSV file and carry no variable labels.
 This option is implicit when using {cmd:sources()}.{p_end}
 
 {phang}
-{cmd:vars(}{it:load|list}{cmd:)} allows users to see a list of available variables with definitions and units. Type {cmd:gmd, vars(list)} to see a list or {cmd:gmd, vars(load)} to load them into the data frame.{p_end}
+{cmd:vars(}{it:load|list}{cmd:)} allows users to see a list of available variables. {cmd:gmd, vars(list)} prints each variable with its units and its label (its full definition, as long as the list on the server has no labels). {cmd:gmd, vars(load)} loads the list, including the full definitions, into the data frame.{p_end}
 
 {phang}
 {cmd:sources(}{it:string|load|list}{cmd:)} loads cleaned raw data for a specific source (e.g., IMF_IFS). Requires specifying exactly one source name. 
@@ -155,6 +156,18 @@ never interfere with each other. Only the {it:last} folder passed to
 rather than the working directory should therefore pin {cmd:version()} so
 that a version that is absent locally is downloaded rather than silently
 replaced by another.
+
+{pstd}
+{bf:What is downloaded.} When no local copy serves a call, {cmd:gmd} downloads
+only what the call needs, provided the release offers split files: a call
+with a variable list downloads one small file per variable, and a call with
+{cmd:country()} alone downloads one file per country. The result is the same
+as from the full file, and {cmd:r(subset)} reports which files were used. The
+full file is downloaded when the call has neither a variable list nor
+{cmd:country()}; when it uses {cmd:income()}, wildcards, more than 20
+variables, or {cmd:country()} alone with more than 25 countries; when
+{cmd:save()} is specified; and for releases without split files. A data
+signature is checked and returned only when the full file is read.
 
 {pstd}
 {bf:When internet access is needed.} A call that pins a version which is
@@ -227,6 +240,7 @@ When {cmd:gmd} loads data into memory (the main dataset, {cmd:raw}, or
 {synopt:{cmd:r(sources)}}name of the source that was loaded ({cmd:sources()} only){p_end}
 {synopt:{cmd:r(varlist)}}variables in memory other than {cmd:ISO3}, {cmd:year}, {cmd:id}, and {cmd:countryname}{p_end}
 {synopt:{cmd:r(origin)}}{cmd:local} if the data were read from a saved copy, {cmd:download} otherwise{p_end}
+{synopt:{cmd:r(subset)}}{cmd:by_variable} or {cmd:by_country} if the data were downloaded from the split files of a release (see below); not returned otherwise{p_end}
 {synopt:{cmd:r(filename)}}full path of the local file that was read or written, if any{p_end}
 {p2colreset}{...}
 
@@ -241,8 +255,8 @@ data are described with {cmd:describe} and whenever a saved copy is opened
 with {cmd:use}, so a file saved from {cmd:gmd} output, under any name and after
 any filtering, still states the version it came from. A copy stored with
 {cmd:save()} carries it as well. Data loaded with {cmd:raw} are labelled
-{cmd:Global Macro Database raw data, version} {it:YYYY_MM}; source datasets are
-not versioned and get no version label.
+{cmd:Global Macro Database raw data, version} {it:YYYY_MM}; source datasets
+keep the label of their file.
 
 {pstd}
 {bf:Data signatures.} Release files may carry the version they belong to and a

@@ -120,6 +120,11 @@ program define gmd, rclass
 
     * Define the current internal package version
     local package_version = "2.1.0"
+
+    * Root of the data server. The global GMD_ROOT replaces it, for the test
+    * suite and for mirrors: a folder or URL holding helpers/ and distribute/.
+    local gmd_root "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data"
+    if `"$GMD_ROOT"' != "" local gmd_root `"$GMD_ROOT"'
  
 ********************************************************************************
 * Print option (Internal Helper)
@@ -204,6 +209,8 @@ program define gmd, rclass
     * still go through the check below.
     local main_call = ("`raw'`sources'`cite'`vars'`print'" == "" & "`country'" != "list")
     local skip_net = 0
+    local split_loaded = 0
+    local split_kind ""
 
     * save() stores the main dataset; it has no meaning for the other calls
     if `save_specified' & (!`main_call' | "`version'" == "list") {
@@ -224,7 +231,7 @@ program define gmd, rclass
 
     if !`skip_net' {
     preserve
-    cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/versions.csv", clear varnames(1)
+    cap import delimited using "`gmd_root'/helpers/versions.csv", clear varnames(1)
 	
     if _rc == 0 {
         * Parse version strings (YYYY_MM) into sortable numbers
@@ -438,7 +445,7 @@ program define gmd, rclass
     * Option 1: Load the full bibliography into memory
     if "`cite'" == "load" {
         preserve
-        cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/bib_dataframe.csv", clear varnames(1) encoding(utf-8)
+        cap import delimited using "`gmd_root'/helpers/bib_dataframe.csv", clear varnames(1) encoding(utf-8)
         
         * If successful, commit changes (restore, not) and exit
         if _rc == 0 {
@@ -458,7 +465,7 @@ program define gmd, rclass
         preserve
         
 		* Open bibliography file 
-		qui import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/bib_dataframe.csv", clear varnames(1) encoding(utf-8)
+		qui import delimited using "`gmd_root'/helpers/bib_dataframe.csv", clear varnames(1) encoding(utf-8)
         
 		* Assert we are counting only one source
 		local cite_count = wordcount("`cite'")
@@ -534,7 +541,7 @@ program define gmd, rclass
     * Helper: Display country list
     if "`country'" == "list" {
         preserve
-        cap use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/countrylist.dta", clear
+        cap use "`gmd_root'/helpers/countrylist.dta", clear
         if _rc != 0 {
             di `"Unable to access country list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
             restore
@@ -593,7 +600,7 @@ program define gmd, rclass
             local iso_typed = trim(itrim(upper(subinstr("`country'", ",", " ", .))))
             local known_iso ""
             preserve
-            cap use ISO3 using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/countrylist.dta", clear
+            cap use ISO3 using "`gmd_root'/helpers/countrylist.dta", clear
             if _rc == 0 {
                 cap levelsof ISO3, local(known_iso) clean
             }
@@ -626,7 +633,7 @@ program define gmd, rclass
         if "`raw'" != "" di as err "Note: raw option is specified, but this is implicit when using the sources option."
         
         preserve 
-        cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/source_list.csv", clear varnames(1) encoding(utf-8) 
+        cap import delimited using "`gmd_root'/helpers/source_list.csv", clear varnames(1) encoding(utf-8) 
         
         if _rc == 0 {
             if "`sources'" == "load" {
@@ -676,11 +683,11 @@ program define gmd, rclass
         * The preserve stays active until the filters further below have
         * succeeded, so an error restores the user's original data.
         preserve
-        cap use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/clean/combined/`src_file'.dta", clear
+        cap use "`gmd_root'/clean/combined/`src_file'.dta", clear
 		if _rc != 0 {
 		
 			* Check if the issue is the source name (lowercase for example)
-			cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/source_list.csv", clear varnames(1) encoding(utf-8) 
+			cap import delimited using "`gmd_root'/helpers/source_list.csv", clear varnames(1) encoding(utf-8) 
 			if _rc != 0 {
 				di `"Unable to access source list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
 				restore
@@ -703,7 +710,7 @@ program define gmd, rclass
 				local src_file "`r(file)'"
 				local src_prefix "`r(prefix)'"
 			}
-			cap use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/clean/combined/`src_file'.dta", clear
+			cap use "`gmd_root'/clean/combined/`src_file'.dta", clear
 			if _rc != 0 {
 				di as err "Unable to load data for source '`sources''." 
 				di as text "Please check your internet connection or report this issue."
@@ -751,7 +758,7 @@ program define gmd, rclass
     * --- BRANCH 2: VARS (Load variable definitions) ---
     else if "`vars'" == "load" {     
         preserve 
-        cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
+        cap import delimited using "`gmd_root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
         if _rc != 0 {
             di `"Unable to access variable list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
             restore 
@@ -765,7 +772,7 @@ program define gmd, rclass
     * Print list of variables
     else if "`vars'" == "list" {
         preserve 
-        cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
+        cap import delimited using "`gmd_root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
         if _rc != 0 {
             di `"Unable to access variable list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
             restore 
@@ -773,12 +780,21 @@ program define gmd, rclass
         }
         
         * Formatting logic for table display
-        * Definition prints in full in the LAST column; long ones wrap. The
+        * The label or definition prints in full in the LAST column; long ones wrap. The
         * header rule is sized to fit the current window.
         qui ds
+        * The third column is the short variable label when the list on the
+        * server carries one, and the full definition otherwise
+        local thirdvar "definition"
+        local thirdname "Definition"
+        cap confirm string variable label, exact
+        if _rc == 0 {
+            local thirdvar "label"
+            local thirdname "Label"
+        }
         qui gen varlength  = strlen(variable)
         qui gen unitlength = strlen(units)
-        qui gen deflength  = strlen(definition)
+        qui gen deflength  = strlen(`thirdvar')
         qui su varlength
         local varcol = r(max) + 2
         qui su unitlength
@@ -788,7 +804,7 @@ program define gmd, rclass
 
         di as text _newline "Available variables:" _newline
         di as text "{hline `tablewidth'}"
-        di as text "Variable" _col(`varcol') "Units" _col(`unitcol') "Definition"
+        di as text "Variable" _col(`varcol') "Units" _col(`unitcol') "`thirdname'"
         di as text "{hline `tablewidth'}"
 
         qui count
@@ -796,7 +812,7 @@ program define gmd, rclass
         forvalues i = 1/`total' {
             local vname  = variable[`i']
             local vunits = units[`i']
-            local vdesc  = definition[`i']
+            local vdesc  = `thirdvar'[`i']
             di as text "`vname'" _col(`varcol') "`vunits'" _col(`unitcol') "`vdesc'"
         }
         di as text "{hline `tablewidth'}"
@@ -804,7 +820,7 @@ program define gmd, rclass
         exit                
     }
     
-    * --- BRANCH 3: RAW (Load raw CSV data) ---
+    * --- BRANCH 3: RAW (Load raw data: labelled .dta or CSV, see gmd_load_raw) ---
     else if "`raw'" != "" {
         if `word_count' != 1 {
             di as error "Warning: Please specify exactly one variable."
@@ -814,12 +830,12 @@ program define gmd, rclass
         * The preserve stays active until the filters further below have
         * succeeded, so an error restores the user's original data.
         preserve  
-        cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/`anything'_`selected_version'.csv", clear case(preserve) varnames(1)
+        cap gmd_load_raw, root(`"`gmd_root'"') name(`anything') version(`selected_version')
         
         * If the import fails, look the variable up in the variable list: it may
         * be spelled with a different case, have no raw data, or not exist.
         if _rc != 0 {
-            cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
+            cap import delimited using "`gmd_root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
             if _rc != 0 {
                 di `"Unable to access variable list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
                 restore
@@ -835,7 +851,7 @@ program define gmd, rclass
             local rawrc = 1
             if "`correct_var'" != "`anything'" {
                 local anything "`correct_var'"
-                cap import delimited using "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/`anything'_`selected_version'.csv", clear case(preserve) varnames(1)
+                cap gmd_load_raw, root(`"`gmd_root'"') name(`anything') version(`selected_version')
                 local rawrc = _rc
             }
             if `rawrc' != 0 {
@@ -899,7 +915,7 @@ program define gmd, rclass
             }
 
             * Download the selected version
-            cap qui use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/GMD_`selected_version'.dta", clear
+            cap qui use "`gmd_root'/distribute/GMD_`selected_version'.dta", clear
             if _rc != 0 {
                 di `"Unable to load the data. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
                 restore
@@ -935,8 +951,7 @@ program define gmd, rclass
                 }
                 else {
                     di as text `"GMD_`selected_version'.dta not found in `datadir'. Downloading version `selected_version'."'
-                    cap qui use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/GMD_`selected_version'.dta", clear
-                    local load_rc = _rc
+                    local do_download = 1
                 }
             }
             else {
@@ -965,15 +980,33 @@ program define gmd, rclass
                 }
                 else {
                     di as text `"No local GMD data found in `datadir'. Downloading version `selected_version'."'
-                    cap qui use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/GMD_`selected_version'.dta", clear
-                    local load_rc = _rc
+                    local do_download = 1
                 }
             }
         }
         else {
             * No saved location: download without persisting
-            cap qui use "https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/GMD_`selected_version'.dta", clear
-            local load_rc = _rc
+            local do_download = 1
+        }
+        * Download the main dataset when no local copy served the call. A call
+        * for some countries or some variables first tries the subset files of
+        * the release, which are much smaller (see gmd_load_split). When the
+        * release has none, or they do not apply, the full file is downloaded.
+        * income() needs income_group for every country, so it reads the full file.
+        if "`do_download'" == "1" {
+            if ("`anything'" != "" | "`country'" != "") & "`income'" == "" {
+                local split_opts ""
+                if "`country'" != "" local split_opts `"country(`country')"'
+                cap gmd_load_split `anything', root(`"`gmd_root'"') version(`selected_version') `split_opts'
+                if _rc == 0 & "`r(loaded)'" == "1" {
+                    local split_loaded = 1
+                    local split_kind "`r(kind)'"
+                }
+            }
+            if !`split_loaded' {
+                cap qui use "`gmd_root'/distribute/GMD_`selected_version'.dta", clear
+                local load_rc = _rc
+            }
         }
     }
 
@@ -1003,18 +1036,25 @@ program define gmd, rclass
 			di as text `"It was probably renamed. Download it again with {cmd:gmd, version(`selected_version') save("folder", replace)}."'
 			exit 498
 		}
-		local file_sig : char _dta[datasignature_si]
-		if "`file_sig'" != "" {
-			cap datasignature confirm
-			if _rc != 0 {
-				di as err "Data signature mismatch: GMD_`selected_version' was modified after its release."
-				di as text `"Download it again with {cmd:gmd, version(`selected_version') save("folder", replace)}."'
-				exit 498
-			}
-			local sig_verified = 1
+		* Subset files are not the signed release: its signature is neither
+		* checked nor reported for them
+		if `split_loaded' {
+			cap datasignature clear
 		}
-		qui datasignature
-		local datasig "`r(datasignature)'"
+		else {
+			local file_sig : char _dta[datasignature_si]
+			if "`file_sig'" != "" {
+				cap datasignature confirm
+				if _rc != 0 {
+					di as err "Data signature mismatch: GMD_`selected_version' was modified after its release."
+					di as text `"Download it again with {cmd:gmd, version(`selected_version') save("folder", replace)}."'
+					exit 498
+				}
+				local sig_verified = 1
+			}
+			qui datasignature
+			local datasig "`r(datasignature)'"
+		}
 	}
 
 	* The preserve above stays active until every filter below has succeeded.
@@ -1343,6 +1383,7 @@ program define gmd, rclass
     return local varlist "`datavars'"
     return scalar N = _N
     return scalar k = c(k)
+    if "`split_kind'" != "" return local subset "`split_kind'"
     if "`sources'" != "" {
         return local sources "`sources'"
     }
@@ -1361,6 +1402,140 @@ program define gmd, rclass
         return local origin "local"
     }
 
+end
+
+********************************************************************************
+* Helper: load the raw data of one variable
+* Releases after 2026_09 ship the per-variable raw data as .dta files whose
+* variables are labelled; earlier releases are read from the CSV, which is a
+* third of the size but cannot carry labels. The CSV is also the fallback when
+* the .dta file is missing. Exits with a non-zero return code when neither
+* file can be read.
+********************************************************************************
+program define gmd_load_raw
+    syntax , root(string) name(string) version(string)
+    if "`version'" > "2026_09" {
+        cap use `"`root'/distribute/`name'_`version'.dta"', clear
+        if _rc == 0 exit
+    }
+    import delimited using `"`root'/distribute/`name'_`version'.csv"', clear case(preserve) varnames(1) encoding(utf-8)
+end
+
+********************************************************************************
+* Helper: load a subset of the main dataset from the split files of a release
+* A release may ship, next to the full file, the folder distribute/<version>/
+* with by_country/<ISO3>.dta (all variables for one country),
+* by_variable/<variable>.dta (ISO3, year and the variable, from each country's
+* first year with data) and countries.dta (ISO3, countryname, id); see
+* split/split_gmd.do in the package repository, which builds them.
+*   - a variable list: the variable files are merged on ISO3 and year and the
+*     country names and ids are attached;
+*   - countries only: the country files are appended.
+* Both give exactly the rows and values the full file gives after gmd's own
+* filters, which run afterwards as usual. Returns r(loaded) = 1 and r(kind)
+* when the data in memory are ready. In every other case (no split files for
+* that release, wildcards, a name that is not in the variable list, too many
+* files to be worth it, an unexpected file layout) it returns r(loaded) = 0 and
+* the caller downloads the full file. It never stops with an error. The data
+* in memory are replaced either way: call it under preserve.
+********************************************************************************
+program define gmd_load_split, rclass
+    syntax [anything], root(string) version(string) [country(string)]
+    return scalar loaded = 0
+    local base `"`root'/distribute/`version'"'
+
+    * --- A variable list: merge the variable files ---
+    if `"`anything'"' != "" {
+        local nvars : word count `anything'
+        if `nvars' > 20 exit
+        if regexm(`"`anything'"', "[^A-Za-z0-9_ ]") exit
+
+        * Resolve the names, whatever their case, against the variable list
+        cap import delimited using `"`root'/helpers/varlist.csv"', clear varnames(1) encoding(utf-8)
+        if _rc != 0 exit
+        cap confirm string variable variables, exact
+        if _rc != 0 exit
+        local resolved ""
+        foreach tok of local anything {
+            qui levelsof variables if strlower(variables) == strlower("`tok'"), local(hit) clean
+            local nhit : word count `hit'
+            if `nhit' != 1 exit
+            local resolved "`resolved' `hit'"
+        }
+        local resolved : list uniq resolved
+
+        tempfile merged
+        local first = 1
+        foreach v of local resolved {
+            cap use `"`base'/by_variable/`v'.dta"', clear
+            if _rc != 0 exit
+            local layout : char _dta[gmd_split]
+            if "`layout'" != "1" exit
+            foreach need in ISO3 year `v' {
+                cap confirm variable `need', exact
+                if _rc != 0 exit
+            }
+            keep ISO3 year `v'
+            if !`first' {
+                cap merge 1:1 ISO3 year using `merged', nogen
+                if _rc != 0 exit
+            }
+            qui save `merged', replace
+            local first = 0
+        }
+
+        * Attach country names and ids, and restore the column order of the full file
+        cap use `"`base'/countries.dta"', clear
+        if _rc != 0 exit
+        local layout : char _dta[gmd_split]
+        if "`layout'" != "1" exit
+        foreach need in ISO3 countryname id {
+            cap confirm variable `need', exact
+            if _rc != 0 exit
+        }
+        local varorder : char _dta[gmd_varorder]
+        cap merge 1:m ISO3 using `merged', assert(match master) keep(match) nogen
+        if _rc != 0 exit
+        qui ds
+        local present `r(varlist)'
+        local ordered : list varorder & present
+        local rest : list present - ordered
+        order `ordered' `rest'
+        sort ISO3 year
+        return scalar loaded = 1
+        return local kind "by_variable"
+        exit
+    }
+
+    * --- Countries only: append the country files ---
+    local country = upper(subinstr(`"`country'"', ",", " ", .))
+    local country : list uniq country
+    local ncountries : word count `country'
+    if `ncountries' == 0 | `ncountries' > 25 exit
+    tempfile acc
+    local first = 1
+    foreach c of local country {
+        if !regexm("`c'", "^[A-Z][A-Z][A-Z]$") exit
+        cap use `"`base'/by_country/`c'.dta"', clear
+        if _rc != 0 exit
+        local layout : char _dta[gmd_split]
+        if "`layout'" != "1" exit
+        foreach need in ISO3 year {
+            cap confirm variable `need', exact
+            if _rc != 0 exit
+        }
+        qui count if ISO3 != "`c'"
+        if r(N) != 0 | _N == 0 exit
+        if !`first' {
+            cap append using `acc'
+            if _rc != 0 exit
+        }
+        qui save `acc', replace
+        local first = 0
+    }
+    sort ISO3 year
+    return scalar loaded = 1
+    return local kind "by_country"
 end
 
 ********************************************************************************

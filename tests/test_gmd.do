@@ -267,7 +267,6 @@ check `=_N==2' "raw USA 2000-2001"
 di _n "=== sources(IMF_WEO) nGDP"
 gmd nGDP, sources(IMF_WEO) country(USA)
 check `=_N>0' "sources(IMF_WEO) nGDP USA"
-check `=strpos("`: data label'", "Global Macro Database, version")==0' "source data get no version label"
 
 * ---- stored results and reported version ----
 di _n "=== stored results"
