@@ -235,6 +235,16 @@ A do-file can use these to guard against loading the wrong vintage, e.g.
 {cmd:assert "`r(version)'" == "2025_09"}.
 
 {pstd}
+{bf:Version label.} The loaded data carry their version in the data label, e.g.
+{cmd:Global Macro Database, version 2025_09}. Stata shows this label when the
+data are described with {cmd:describe} and whenever a saved copy is opened
+with {cmd:use}, so a file saved from {cmd:gmd} output, under any name and after
+any filtering, still states the version it came from. A copy stored with
+{cmd:save()} carries it as well. Data loaded with {cmd:raw} are labelled
+{cmd:Global Macro Database raw data, version} {it:YYYY_MM}; source datasets are
+not versioned and get no version label.
+
+{pstd}
 {bf:Data signatures.} Release files may carry the version they belong to and a
 data signature set when the file was built. {cmd:gmd} checks both on the full
 file before filtering and stops with an error if a local file was renamed to

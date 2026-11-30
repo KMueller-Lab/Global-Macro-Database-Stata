@@ -182,6 +182,7 @@ cap noi gmd, version(2026_03)
 check `=_rc==0 & r(verified)==1 & "`r(datasignature)'"!=""' "signed release verifies"
 cap datasignature confirm
 check `=_rc==0' "full signed load keeps a valid signature"
+check `="`: data label'"=="Global Macro Database, version 2026_03"' "signed release carries the version label"
 cap noi gmd nGDP, version(2026_03) country(USA)
 check `=_rc==0 & "`: char _dta[datasignature_si]'"==""' "filtered result carries no stale signature"
 cap noi gmd nGDP, version(2026_01) country(USA)
@@ -190,6 +191,7 @@ cap noi gmd nGDP, version(2025_08) country(USA)
 check `=_rc==498' "file renamed to another version is rejected"
 cap noi gmd nGDP, version(2025_09) country(USA)
 check `=_rc==0 & r(verified)==0 & "`r(datasignature)'"!=""' "unsigned release loads, signature still returned"
+check `="`: data label'"=="Global Macro Database, version 2025_09"' "offline local load carries the version label"
 
 di _n "=== offline: calls that need the server"
 cap noi gmd, version(list)

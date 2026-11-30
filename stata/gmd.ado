@@ -906,6 +906,9 @@ program define gmd, rclass
                 exit 498
             }
 
+            * The stored copy states its version when it is opened with use
+            label data "Global Macro Database, version `selected_version'"
+
             * Save it and record the directory in the pointer file
             qui save `"`target_file'"', replace
             cap mkdir "`c(sysdir_personal)'"
@@ -1317,6 +1320,15 @@ program define gmd, rclass
     if `sig_verified' {
         cap datasignature confirm
         if _rc != 0 qui datasignature clear
+    }
+
+    * Record the version in the data label, which use and describe display, so
+    * the data state their version wherever they are saved or reopened. The
+    * label holds for any subset. Source datasets are not versioned and keep
+    * the label of their file.
+    if "`sources'" == "" & "`selected_version'" != "" {
+        if "`raw'" != "" label data "Global Macro Database raw data, version `selected_version'"
+        else label data "Global Macro Database, version `selected_version'"
     }
 
     * Success: keep the loaded data and do not flag it as unsaved work

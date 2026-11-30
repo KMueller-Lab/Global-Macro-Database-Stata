@@ -108,6 +108,12 @@ local saved : dir "`scratch'/data" files "GMD_*.dta"
 di `"saved files: `saved'"'
 local nsaved : word count `saved'
 check `=`nsaved'>0' "GMD_<version>.dta written"
+local savedfile : word 1 of `saved'
+local savedver = subinstr(subinstr("`savedfile'", "GMD_", "", 1), ".dta", "", 1)
+check `="`: data label'"=="Global Macro Database, version `savedver'"' "save() load carries the version label"
+use ISO3 in 1 using "`scratch'/data/`savedfile'", clear
+check `="`: data label'"=="Global Macro Database, version `savedver'"' "stored copy shows the version label when opened with use"
+clear
 check `=c(changed)==0' "data flagged unchanged after save()"
 cap confirm file "`scratch'/personal/gmd_datadir.txt"
 check `=_rc==0' "pointer file written"
@@ -261,11 +267,14 @@ check `=_N==2' "raw USA 2000-2001"
 di _n "=== sources(IMF_WEO) nGDP"
 gmd nGDP, sources(IMF_WEO) country(USA)
 check `=_N>0' "sources(IMF_WEO) nGDP USA"
+check `=strpos("`: data label'", "Global Macro Database, version")==0' "source data get no version label"
 
 * ---- stored results and reported version ----
 di _n "=== stored results"
 gmd nGDP pop, version(2025_09) country(USA) years(2000/2001)
 check `="`r(version)'"=="2025_09"' "r(version) is the loaded version"
+check `="`: data label'"=="Global Macro Database, version 2025_09"' "filtered load carries the version label"
+check `=c(changed)==0' "the version label does not flag the data as changed"
 check `=r(N)==2 & r(k)==6' "r(N) and r(k)"
 check `="`r(varlist)'"=="nGDP pop"' "r(varlist) lists the data variables"
 check `="`r(origin)'"=="local"' "r(origin) is local for a saved copy"
@@ -333,6 +342,7 @@ check `=_rc==0' "source whose variables use another prefix"
 di _n "=== raw fixes"
 gmd ngdp, raw country(USA) years(2000)
 check `=_N==1' "raw variable resolved up to case"
+check `="`: data label'"=="Global Macro Database raw data, version `r(version)'" & "`r(version)'"!=""' "raw load carries the raw-data version label"
 cap noi gmd banana, raw
 check `=_rc==498' "raw invalid variable rejected"
 gmd pop, version(2025_09) country(USA) years(2000)
