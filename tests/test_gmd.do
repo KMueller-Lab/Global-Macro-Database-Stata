@@ -391,6 +391,17 @@ outhas "zz* is not a valid variable code" : gmd zz*
 check `=r(found)==1 & r(rc)==498' "a wildcard that matches nothing is rejected"
 outhas "Unable to download" : gmd *GDP NGDP
 check `=r(found)==1' "wildcards and names in any case pass the check"
+
+* ---- income groups are checked before anything is fetched ----
+* The folder "nowhere" does not exist, so a valid call fails at the list of versions
+di _n "=== income(): groups checked first"
+global GMD_ROOT "`scratch'/nowhere"
+outhas "Unable to access version information" : gmd pop, income(H)
+check `=r(found)==1 & r(rc)==498' "a valid group goes on to the version check"
+outhas "Invalid income group(s): banana" : gmd pop, income(banana)
+check `=r(found)==1 & r(rc)==498' "an unknown income group is rejected before anything is fetched"
+outhas "Invalid income group(s): banana" : gmd pop, income(H banana, low income)
+check `=r(found)==1 & r(rc)==498' "only the unknown group is reported"
 global GMD_ROOT "`server'"
 cap noi gmd nGDP, years(1200)
 check `=_rc==498' "years without observations are rejected"

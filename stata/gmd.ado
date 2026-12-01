@@ -113,6 +113,42 @@ program define gmd, rclass
     }
 
 ********************************************************************************
+* Income option: check the groups before any data are downloaded
+* Groups: High income, Upper middle income, Lower middle income, Low income
+********************************************************************************
+    if "`income'" != "" {
+
+        * Turn each group typed by the user into one word
+        local inc_in = lower("`income'")
+        local inc_in : subinstr local inc_in "lower middle income" "lm", all
+        local inc_in : subinstr local inc_in "upper middle income" "um", all
+        local inc_in : subinstr local inc_in "lower middle" "lm", all
+        local inc_in : subinstr local inc_in "upper middle" "um", all
+        local inc_in : subinstr local inc_in "high income" "h", all
+        local inc_in : subinstr local inc_in "low income" "l", all
+        local inc_in = subinstr("`inc_in'", ",", " ", .)
+
+        * Recognise the groups, accepting common abbreviations
+        local income_codes ""
+        local invalid_income ""
+        foreach tok of local inc_in {
+            if inlist("`tok'", "h", "high", "hic", "hi")                 local income_codes "`income_codes' h"
+            else if inlist("`tok'", "um", "umc", "umic", "umi", "upper") local income_codes "`income_codes' um"
+            else if inlist("`tok'", "lm", "lmc", "lmic", "lmi", "lower") local income_codes "`income_codes' lm"
+            else if inlist("`tok'", "l", "low", "lic", "li")             local income_codes "`income_codes' l"
+            else local invalid_income "`invalid_income' `tok'"
+        }
+
+        * Reject unrecognised income groups
+        if "`invalid_income'" != "" {
+            di as err "Invalid income group(s):`invalid_income'"
+            di as text "Valid groups: High income, Upper middle income, Lower middle income, Low income."
+            di as text "Abbreviations are allowed, e.g. H, UM, LM, L (or HIC, UMC, LMC, LIC)."
+            exit 498
+        }
+    }
+
+********************************************************************************
 * Check version logic, determine which one to use
 * The data in memory are preserved here and restored if gmd stops before the end
 ********************************************************************************
@@ -622,7 +658,7 @@ program define gmd, rclass
 
 ********************************************************************************
 * Income option (filtering)
-* Groups: High income, Upper middle income, Lower middle income, Low income
+* The groups were checked at the top, which left their codes in income_codes
 ********************************************************************************
     if "`income'" != "" {
 
@@ -633,33 +669,13 @@ program define gmd, rclass
             exit 498
         }
 
-        * Turn each group typed by the user into one word
-        local inc_in = lower("`income'")
-        local inc_in : subinstr local inc_in "lower middle income" "lm", all
-        local inc_in : subinstr local inc_in "upper middle income" "um", all
-        local inc_in : subinstr local inc_in "lower middle" "lm", all
-        local inc_in : subinstr local inc_in "upper middle" "um", all
-        local inc_in : subinstr local inc_in "high income" "h", all
-        local inc_in : subinstr local inc_in "low income" "l", all
-        local inc_in = subinstr("`inc_in'", ",", " ", .)
-
-        * Flag the countries in the requested groups, accepting common abbreviations
+        * Flag the countries in the requested groups
         qui gen keep_income = 0
-        local invalid_income ""
-        foreach tok of local inc_in {
-            if inlist("`tok'", "h", "high", "hic", "hi")                 qui replace keep_income = 1 if income_group == "High income"
-            else if inlist("`tok'", "um", "umc", "umic", "umi", "upper") qui replace keep_income = 1 if income_group == "Upper middle income"
-            else if inlist("`tok'", "lm", "lmc", "lmic", "lmi", "lower") qui replace keep_income = 1 if income_group == "Lower middle income"
-            else if inlist("`tok'", "l", "low", "lic", "li")             qui replace keep_income = 1 if income_group == "Low income"
-            else local invalid_income "`invalid_income' `tok'"
-        }
-
-        * Reject unrecognised income groups
-        if "`invalid_income'" != "" {
-            di as err "Invalid income group(s):`invalid_income'"
-            di as text "Valid groups: High income, Upper middle income, Lower middle income, Low income."
-            di as text "Abbreviations are allowed, e.g. H, UM, LM, L (or HIC, UMC, LMC, LIC)."
-            exit 498
+        foreach g of local income_codes {
+            if "`g'" == "h"  qui replace keep_income = 1 if income_group == "High income"
+            if "`g'" == "um" qui replace keep_income = 1 if income_group == "Upper middle income"
+            if "`g'" == "lm" qui replace keep_income = 1 if income_group == "Lower middle income"
+            if "`g'" == "l"  qui replace keep_income = 1 if income_group == "Low income"
         }
 
         * Stop if no observation is left
