@@ -494,6 +494,10 @@ program define gmd, rclass
             }
         }
 
+        * Remove the marks that the split files carry
+        char _dta[gmd_split]
+        char _dta[gmd_varorder]
+
         * Keep the requested variables
         if "`anything'" != "" {
 

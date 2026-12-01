@@ -319,6 +319,9 @@ foreach call in "nGDP" "ngdp POP" "nGDP pop CPI, country(USA FRA)" "rGDP, countr
 gmd nGDP pop, version(2027_01)
 check `="`: data label'"=="Global Macro Database, version 2027_01"' "split download carries the version label"
 check `=c(changed)==0' "split download is not flagged as changed"
+check `="`: char _dta[gmd_split]'`: char _dta[gmd_varorder]'"==""' "variable files leave no characteristics of their own"
+gmd, country(USA) version(2027_01)
+check `="`r(subset)'"=="by_country" & "`: char _dta[gmd_split]'`: char _dta[gmd_varorder]'"==""' "country files leave no characteristics of their own"
 gmd
 check `=_N==`N_full' & "`r(subset)'"=="" & "`r(version)'"=="2027_01"' "a call without filters reads the full file"
 
