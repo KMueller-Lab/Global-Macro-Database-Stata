@@ -353,6 +353,24 @@ qui levelsof ISO3, local(isos) clean
 check `="`isos'"=="FRA USA" & _N==4' "comma-separated lower-case country codes"
 cap noi gmd banana
 check `=_rc==498' "an unknown variable is rejected"
+
+* ---- variable names are checked before the data are fetched ----
+* server_nolabel has the lists but no data, so a valid name fails at the download
+di _n "=== variables: names checked first"
+global GMD_ROOT "`scratch'/server_nolabel"
+outhas "Unable to download" : gmd nGDP
+check `=r(found)==1 & r(rc)==498' "a valid name goes on to the download"
+outhas "banana is not a valid variable code" : gmd banana
+check `=r(found)==1 & r(rc)==498' "an unknown variable is rejected before the download"
+outhas "gmd, vars(list)" : gmd banana
+check `=r(found)==1' "the message points to vars(list)"
+outhas "banana fadsf are not valid variable codes" : gmd ngdp banana pop fadsf
+check `=r(found)==1 & r(rc)==498' "only the unknown names are reported"
+outhas "zz* is not a valid variable code" : gmd zz*
+check `=r(found)==1 & r(rc)==498' "a wildcard that matches nothing is rejected"
+outhas "Unable to download" : gmd *GDP NGDP
+check `=r(found)==1' "wildcards and names in any case pass the check"
+global GMD_ROOT "`server'"
 cap noi gmd nGDP, years(1200)
 check `=_rc==498' "years without observations are rejected"
 gmd nGDP, country(USA) years(1990 2000/2002)

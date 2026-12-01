@@ -297,6 +297,38 @@ program define gmd, rclass
     }
 
 ********************************************************************************
+* Variables: check the names before any data are downloaded
+********************************************************************************
+    if "`anything'" != "" & "`raw'" == "" & "`sources'" == "" & "`vars'" == "" {
+
+        * Names that can be requested: the listed variables, their forecast flags and the identifiers
+        cap import delimited using "`gmd_root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
+        if _rc == 0 {
+            qui levelsof variables, local(known_vars) clean
+            local known_vars "`known_vars' ISO3 year id countryname income_group"
+
+            * Names are matched in any case and may contain wildcards
+            local invalid_vars ""
+            foreach tok of local anything {
+                local found = 0
+                foreach v of local known_vars {
+                    if strmatch(lower("`v'"), lower("`tok'")) | strmatch(lower("forecast_`v'"), lower("`tok'")) local found = 1
+                }
+                if !`found' local invalid_vars "`invalid_vars' `tok'"
+            }
+
+            * Stop if a name matches no variable
+            local invalid_vars = trim("`invalid_vars'")
+            if "`invalid_vars'" != "" {
+                if wordcount("`invalid_vars'") == 1 di as err "`invalid_vars' is not a valid variable code"
+                else di as err "`invalid_vars' are not valid variable codes"
+                di as text "To print the list of variables: " "{stata gmd, vars(list):gmd, vars(list)}"
+                exit 498
+            }
+        }
+    }
+
+********************************************************************************
 * DATA LOADING BRANCHES
 * These blocks are mutually exclusive (if/else if): each loads one dataset
 * and the filters further below apply to whichever was loaded

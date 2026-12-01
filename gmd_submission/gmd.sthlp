@@ -53,7 +53,10 @@ exist for the requested country) are dropped as well, so check
 {pstd}
 Variable names in {it:varlist} are matched without regard to case
 ({cmd:gmd ngdp} loads {cmd:nGDP}) and may contain the wildcards {cmd:*} and
-{cmd:?} ({cmd:gmd *_GDP}). Abbreviations are not accepted. The keywords
+{cmd:?} ({cmd:gmd *_GDP}). Abbreviations are not accepted. The names are
+checked against the list of variables before any data are downloaded, so a
+mistyped name stops the command at once; {cmd:gmd, vars(list)} prints the
+valid names. The keywords
 {cmd:list} and {cmd:current}, as well as source names and ISO3
 codes, are likewise case-insensitive.
 
