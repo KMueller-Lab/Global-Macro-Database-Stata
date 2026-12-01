@@ -234,10 +234,8 @@ global GMD_ROOT "`scratch'/server_nolabel"
 outhas "Long definition of nGDP" : gmd, vars(list)
 check `=r(found)==1 & r(rc)==0' "vars(list) prints definitions when the list has no labels"
 global GMD_ROOT "`server'"
-gmd, vars(load) clear
-cap confirm variable definition
-check `=_rc==0 & _N>0' "vars(load) still loads the full list"
-clear
+cap noi gmd, vars(load)
+check `=_rc==198' "vars(load) is rejected"
 
 * ---- a saved copy wins over the split files ----
 di _n "=== local copy first"

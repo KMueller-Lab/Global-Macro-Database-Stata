@@ -38,7 +38,7 @@ Simply typing `gmd` loads the complete dataset: the most recent local copy if yo
 | `country(ISO3)` | Filter data for specific countries (e.g., `USA`, `GBR`). `country(list)` lists available codes. Codes are checked against that list before the data are downloaded. |
 | `years(numlist)` | Keep only the given years, e.g. `years(2000/2020)`. |
 | `income(group)` | Keep only countries in the given World Bank income group(s): `High income`, `Upper middle income`, `Lower middle income`, `Low income` (abbreviations `H`, `UM`, `LM`, `L` accepted). |
-| `vars(list)` | List all available variables with their units and labels. `vars(load)` loads the list with the full definitions. |
+| `vars(list)` | List all available variables with their units and labels. |
 | `sources(name)` | Load cleaned raw data for a specific source (e.g., `IMF_IFS`). `sources(list)` lists available sources. |
 | `raw` | Load all raw data sources for a single specified variable. |
 | `cite(key)` | Generate BibTeX citations for a specific source. `cite(GMD)` adds the data version in a `note` field: the one given in `version()`, otherwise the most recent. |

@@ -18,24 +18,41 @@ program define gmd, rclass
     * Calculate number of variables 
     local word_count = wordcount("`anything'")
 
-    * The keywords list, load and current are matched case-insensitively
+    * The keywords list and current are matched case-insensitively (and load,
+    * so that the removed keyword is recognised whatever its case)
     foreach opt in version country vars sources cite {
         if inlist(lower(`"``opt''"'), "list", "load", "current") {
             local `opt' = lower(`"``opt''"')
         }
     }
 
-    * country(load) was removed from the package: it must not be read as an
-    * ISO3 code. The country list is printed by country(list).
+    * The load keyword was removed from the package: gmd no longer places
+    * helper tables in memory. It must not be read as an ISO3 code, a source
+    * name or a citation key. The lists are printed with the list keyword.
     if "`country'" == "load" {
         di as err "country(load) is no longer available."
         di as text "To print the list of countries: " "{stata gmd, country(list):gmd, country(list)}"
         exit 198
     }
+    if "`vars'" == "load" {
+        di as err "vars(load) is no longer available."
+        di as text "To print the list of variables: " "{stata gmd, vars(list):gmd, vars(list)}"
+        exit 198
+    }
+    if "`sources'" == "load" {
+        di as err "sources(load) is no longer available."
+        di as text "To print the list of sources: " "{stata gmd, sources(list):gmd, sources(list)}"
+        exit 198
+    }
+    if "`cite'" == "load" {
+        di as err "cite(load) is no longer available."
+        di as text "Citation keys are the source names. To print them: " "{stata gmd, sources(list):gmd, sources(list)}"
+        exit 198
+    }
 
-    * vars() only accepts list or load
-    if "`vars'" != "" & "`vars'" != "list" & "`vars'" != "load" {
-        di as err "Invalid option for vars(). Valid arguments are 'list' or 'load'."
+    * vars() only accepts list
+    if "`vars'" != "" & "`vars'" != "list" {
+        di as err "Invalid option for vars(). The only valid argument is 'list'."
         exit 198
     }
 
@@ -160,7 +177,7 @@ program define gmd, rclass
     local info_only = 0
     if "`print'" != "" local info_only = 1
     if "`version'" == "list" local info_only = 1
-    if "`cite'" != "" & "`cite'" != "load" local info_only = 1
+    if "`cite'" != "" local info_only = 1
     if "`vars'" == "list" local info_only = 1
     if "`sources'" == "list" local info_only = 1
     if "`country'" == "list" local info_only = 1
@@ -394,7 +411,7 @@ program define gmd, rclass
 	if "`internet'" == "No" {
 		
 		* Active internet is required to load data from sources
-		if "`sources'" == "load" | "`sources'" == "list" {
+		if "`sources'" == "list" {
 			di as err "You need access to the internet in order to fetch the sources list"
 			di as err "If you have active internet access, specify the option network"  "{stata gmd, network(yes) :gmd, network(yes)}"
 			exit 498
@@ -413,12 +430,7 @@ program define gmd, rclass
 		}
 		
 		* Active internet is required to cite sources
-		if "`cite'" == "load" {
-			di as err "You need access to the internet in order to load the sources to cite"
-			di as err "If you have active internet access, specify the option network"  "{stata gmd, network(yes) :gmd, network(yes)}"
-			exit 498
-		}
-		else if "`cite'" != "" {
+		if "`cite'" != "" {
 			di as err "You need access to the internet in order to cite `cite'"
 			di as err "If you have active internet access, specify the option network"  "{stata gmd, network(yes) :gmd, network(yes)}"
 			exit 498
@@ -439,29 +451,11 @@ program define gmd, rclass
 
 
 ********************************************************************************
-* Cite option: Displays or loads BibTeX codes
+* Cite option: Displays BibTeX codes
 ********************************************************************************
 
-    * Option 1: Load the full bibliography into memory
-    if "`cite'" == "load" {
-        preserve
-        cap import delimited using "`gmd_root'/helpers/bib_dataframe.csv", clear varnames(1) encoding(utf-8)
-        
-        * If successful, commit changes (restore, not) and exit
-        if _rc == 0 {
-            restore, not
-            gmd_unchanged
-            exit
-        }
-        else {
-            di `"Unable to import the list of sources to cite. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
-            restore
-            exit 498
-        }
-    }  
-    
-    * Option 2: Display specific BibTeX code (e.g., gmd, cite(GMD))
-    else if "`cite'" != "" {
+    * Display specific BibTeX code (e.g., gmd, cite(GMD))
+    if "`cite'" != "" {
         preserve
         
 		* Open bibliography file 
@@ -479,7 +473,7 @@ program define gmd, rclass
 		qui count if strlower(source) == strlower("`cite'") 
 		if `r(N)' == 0 {
 			di as err "Source '`cite'' does not exist."
-			di as text "To load the list of sources to cite: " "{stata gmd, cite(load):gmd, cite(load)}"
+			di as text "Citation keys are the source names. To print them: " "{stata gmd, sources(list):gmd, sources(list)}"
             restore
             exit 498
 		}
@@ -586,7 +580,7 @@ program define gmd, rclass
 * rejected here and the check after loading, further below, decides.
 ********************************************************************************
 
-    if "`country'" != "" & "`country'" != "list" & "`vars'" == "" & !inlist("`sources'", "list", "load") & !`skip_net' & "`internet'" == "" {
+    if "`country'" != "" & "`country'" != "list" & "`vars'" == "" & "`sources'" != "list" & !`skip_net' & "`internet'" == "" {
         local iso_typed = trim(itrim(upper(subinstr("`country'", ",", " ", .))))
         local known_iso ""
         preserve
@@ -617,28 +611,20 @@ program define gmd, rclass
 * They load data but DO NOT EXIT, allowing flow to Country Filtering below.
 ********************************************************************************	
 	
-    * --- BRANCH 1: SOURCES (Load specific source data) ---
-    if ("`sources'" == "load" | "`sources'" == "list"){
+    * --- BRANCH 1: SOURCES (Print the list of sources, or load one source) ---
+    if "`sources'" == "list" {
         if "`raw'" != "" di as err "Note: raw option is specified, but this is implicit when using the sources option."
         
         preserve 
         cap import delimited using "`gmd_root'/helpers/source_list.csv", clear varnames(1) encoding(utf-8) 
         
         if _rc == 0 {
-            if "`sources'" == "load" {
-                di as text "Imported the list of sources."
-                restore, not
-                gmd_unchanged
-                exit 
+            qui levelsof source_name, clean loc(sourceloc)
+            foreach indsource in `sourceloc' {
+                di as text "`indsource'"
             }
-            else if "`sources'" == "list" {
-                qui levelsof source_name, clean loc(sourceloc)
-                foreach indsource in `sourceloc' {
-                    di as text "`indsource'"
-                }
-                restore 
-                exit
-            }
+            restore 
+            exit
         }
         else {
             di `"Unable to load source list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
@@ -686,7 +672,7 @@ program define gmd, rclass
 			if `r(N)' != 1 {
 				* Source doesn't exist 
 				di as err "Invalid source name"
-				di as text "To load the list of sources: " "{stata gmd, sources(load):gmd, sources(load)}"
+				di as text "To print the list of sources: " "{stata gmd, sources(list):gmd, sources(list)}"
 				restore 
 				exit 498
 			}
@@ -744,21 +730,7 @@ program define gmd, rclass
 		}
     }
 
-    * --- BRANCH 2: VARS (Load variable definitions) ---
-    else if "`vars'" == "load" {     
-        preserve 
-        cap import delimited using "`gmd_root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
-        if _rc != 0 {
-            di `"Unable to access variable list. Please raise an issue at {browse "https://github.com/KMueller-Lab/Global-Macro-Database-Stata"}."'
-            restore 
-            exit 498
-        }
-        restore, not 
-        gmd_unchanged
-        exit
-    }
-    
-    * Print list of variables
+    * --- BRANCH 2: VARS (Print the list of variables) ---
     else if "`vars'" == "list" {
         preserve 
         cap import delimited using "`gmd_root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
@@ -858,7 +830,6 @@ program define gmd, rclass
 	if "`check_id'" == "iso3" | "`check_id'" == "year" | "`check_id'" == "id" | "`check_id'" == "countryname" {
 		di as err "`anything' is an identifying variable loaded in the dataset, specify common variables"
 		di as text "To print the list of variables: " "{stata gmd, vars(list):gmd, vars(list)}"
-		di as text "To load the list of variables: " "{stata gmd, vars(load):gmd, vars(load)}"
 		exit 498
 	}
 	
@@ -1069,7 +1040,6 @@ program define gmd, rclass
                 di as err "`invalid_vars' are not valid variable codes"
             }
             di as text "To print the list of variables: " "{stata gmd, vars(list):gmd, vars(list)}"
-            di as text "To load the list of variables: " "{stata gmd, vars(load):gmd, vars(load)}"
             exit 498
         }
 

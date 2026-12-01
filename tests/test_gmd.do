@@ -158,13 +158,10 @@ gmd nGDP, country(USA) years(2000/2005) clear
 check `=_rc==0' "clear option proceeds"
 gmd pop, country(USA) years(2000/2005)
 check `=_rc==0' "second gmd call needs no clear after a plain gmd load"
-gmd, vars(load)
-gmd, cite(load)
-gmd, sources(load)
 gmd, sources(IMF_WEO)
 gmd nGDP, raw country(USA)
 gmd nGDP, country(USA)
-check `=_rc==0' "load/list helpers and raw/sources do not leave the changed flag set"
+check `=_rc==0' "raw and sources loads do not leave the changed flag set"
 
 * ---- income filter ----
 di _n "=== income filter"
@@ -355,13 +352,17 @@ cap noi gmd nGDP, raw country(ZZZ)
 cap confirm variable pop, exact
 check `=_rc==0 & _N==1' "failed raw filter restores the previous data"
 
-* ---- load helpers ----
-gmd, vars(load)
-check `=_N>0' "vars(load)"
-gmd, cite(load)
-check `=_N>0' "cite(load)"
-gmd, sources(load)
-check `=_N>0' "sources(load)"
+* ---- the load keyword was removed: no helper table is placed in memory ----
+di _n "=== vars(load), sources(load) and cite(load) removed"
+gmd pop, country(USA) years(2000)
+foreach opt in vars sources cite {
+    outhas "`opt'(load) is no longer available" : gmd, `opt'(load)
+    check `=r(found)==1 & r(rc)==198' "`opt'(load) rejected with rc 198"
+    cap noi gmd, `opt'(LOAD) clear
+    check `=_rc==198' "`opt'(LOAD) rejected whatever its case"
+}
+cap confirm variable pop, exact
+check `=_rc==0 & _N==1' "the rejections leave the data in memory"
 
 di _n "=== SUMMARY: $fails failures"
 if $fails > 0 exit 1

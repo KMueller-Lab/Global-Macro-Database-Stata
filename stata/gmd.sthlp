@@ -16,7 +16,7 @@
 {title:Syntax}
 
 {p 8 17 2}
-{cmdab:gmd} [{it:varlist}] [{cmd:,} {cmdab:ve:rsion(}{it:YYYY_MM|current|list}{cmd:)} {cmdab:cou:ntry(}{it:string|list}{cmd:)} {cmdab:y:ears(}{it:numlist}{cmd:)} {cmdab:inc:ome(}{it:string}{cmd:)} {cmdab:r:aw} {cmd:vars(}{it:load|list}{cmd:)} {cmdab:s:ources(}{it:string|load|list}{cmd:)} {cmd:cite(}{it:string|load}{cmd:)} {cmd:print(}{it:string}{cmd:)} {cmdab:n:etwork(}{it:string}{cmd:)} {cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} {cmd:clear}]
+{cmdab:gmd} [{it:varlist}] [{cmd:,} {cmdab:ve:rsion(}{it:YYYY_MM|current|list}{cmd:)} {cmdab:cou:ntry(}{it:string|list}{cmd:)} {cmdab:y:ears(}{it:numlist}{cmd:)} {cmdab:inc:ome(}{it:string}{cmd:)} {cmdab:r:aw} {cmd:vars(list)} {cmdab:s:ources(}{it:string|list}{cmd:)} {cmd:cite(}{it:string}{cmd:)} {cmd:print(}{it:string}{cmd:)} {cmdab:n:etwork(}{it:string}{cmd:)} {cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} {cmd:clear}]
 
 {marker description}{...}
 {title:Description}
@@ -54,7 +54,7 @@ exist for the requested country) are dropped as well, so check
 Variable names in {it:varlist} are matched without regard to case
 ({cmd:gmd ngdp} loads {cmd:nGDP}) and may contain the wildcards {cmd:*} and
 {cmd:?} ({cmd:gmd *_GDP}). Abbreviations are not accepted. The keywords
-{cmd:list}, {cmd:load}, and {cmd:current}, as well as source names and ISO3
+{cmd:list} and {cmd:current}, as well as source names and ISO3
 codes, are likewise case-insensitive.
 
 {marker options}{...}
@@ -89,18 +89,18 @@ For releases after 2026_09 the raw data are read from a Stata file whose variabl
 This option is implicit when using {cmd:sources()}.{p_end}
 
 {phang}
-{cmd:vars(}{it:load|list}{cmd:)} allows users to see a list of available variables. {cmd:gmd, vars(list)} prints each variable with its units and its label (its full definition, as long as the list on the server has no labels). {cmd:gmd, vars(load)} loads the list, including the full definitions, into the data frame.{p_end}
+{cmd:vars(list)} prints the list of available variables: each variable with its units and its label (its full definition, as long as the list on the server has no labels).{p_end}
 
 {phang}
-{cmd:sources(}{it:string|load|list}{cmd:)} loads cleaned raw data for a specific source (e.g., IMF_IFS). Requires specifying exactly one source name. 
-Type {cmd:gmd, sources(list)} to see a list or {cmd:gmd, sources(load)} to load them into the data frame.
+{cmd:sources(}{it:string|list}{cmd:)} loads cleaned raw data for a specific source (e.g., IMF_IFS). Requires specifying exactly one source name. 
+Type {cmd:gmd, sources(list)} to see the list of sources.
 You can specify a {it:varlist} with this option to load only specific variables from that source, and {cmd:country()} to keep only some countries.
 Source datasets are not archived by version: {cmd:sources()} always returns the latest available file and cannot be combined with {cmd:version()}.
 To obtain the source values that entered a given release, use {cmd:raw} with {cmd:version()}, e.g. {cmd:gmd nGDP, raw version(2026_09)}, which returns one column per source for that variable.{p_end}
 
 {phang}
-{cmd:cite(}{it:string|load}{cmd:)} generates BibTeX citations for a specific source key, which can be easily copy-pasted.
-Type {cmd:gmd, cite(load)} to load the full list of sources and their citation keys into memory.
+{cmd:cite(}{it:string}{cmd:)} generates BibTeX citations for a specific source key, which can be easily copy-pasted.
+The citation keys are the source names printed by {cmd:gmd, sources(list)}.
 The entry for the database itself, {cmd:gmd, cite(GMD)}, has a {cmd:note} field with the data version: the version given in {cmd:version()}, e.g. {cmd:gmd, cite(GMD) version(2026_03)}, and otherwise the most recent version.{p_end}
 
 {phang}
