@@ -56,7 +56,10 @@ Variable names in {it:varlist} are matched without regard to case
 {cmd:?} ({cmd:gmd *_GDP}). Abbreviations are not accepted. The names are
 checked against the list of variables before any data are downloaded, so a
 mistyped name stops the command at once; {cmd:gmd, vars(list)} prints the
-valid names. The keywords
+valid names. Each variable with forecasts has a flag named
+{cmd:forecast_}{it:varname}, equal to 1 where the value is a forecast; request
+it by name, e.g. {cmd:gmd nGDP forecast_nGDP}. A flag follows the rows of its
+variable. The keywords
 {cmd:list} and {cmd:current}, as well as source names and ISO3
 codes, are likewise case-insensitive.
 

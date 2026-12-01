@@ -548,12 +548,21 @@ program define gmd, rclass
             local keep_income ""
             cap confirm variable income_group, exact
             if "`income'" != "" & _rc == 0 local keep_income "income_group"
-            qui keep ISO3 year id countryname `keep_income' `anything'
+
+            * A forecast flag follows the rows of its variable
+            local rowvars ""
+            foreach v of local anything {
+                local rowvar = regexr("`v'", "^forecast_", "")
+                cap confirm variable `rowvar', exact
+                if _rc != 0 local rowvar "`v'"
+                local rowvars "`rowvars' `rowvar'"
+            }
 
             * Keep observations after first year with data
-            qui egen valid_count = rownonmiss(`anything'), strok
+            qui egen valid_count = rownonmiss(`rowvars'), strok
             qui bysort ISO3 (year): drop if sum(valid_count) == 0
             qui drop valid_count
+            qui keep ISO3 year id countryname `keep_income' `anything'
         }
     }
 
@@ -747,20 +756,28 @@ program define gmd_load_split, rclass
         * Find the variables in the list of variables, whatever their case
         import delimited using "`root'/helpers/varlist.csv", clear varnames(1) encoding(utf-8)
         local resolved ""
+        local flags ""
         foreach tok of local anything {
-            qui levelsof variables if strlower(variables) == strlower("`tok'"), local(found_var) clean
+
+            * A forecast flag (forecast_nGDP) is stored in the file of its variable
+            local name "`tok'"
+            if strpos(lower("`tok'"), "forecast_") == 1 local name = substr("`tok'", 10, .)
+            qui levelsof variables if strlower(variables) == strlower("`name'"), local(found_var) clean
             if wordcount("`found_var'") != 1 exit 498
             local resolved "`resolved' `found_var'"
+            if "`name'" != "`tok'" local flags "`flags' forecast_`found_var'"
         }
         local resolved : list uniq resolved
 
-        * Merge the variable files
+        * Merge the variable files, with the forecast flags that were requested
         tempfile merged
         local first = 1
         foreach v of local resolved {
             use "`base'/by_variable/`v'.dta", clear
             if "`: char _dta[gmd_split]'" != "1" exit 498
-            keep ISO3 year `v'
+            local flag "forecast_`v'"
+            local flag : list flag & flags
+            keep ISO3 year `v' `flag'
             if !`first' qui merge 1:1 ISO3 year using `merged', nogen
             qui save `merged', replace
             local first = 0

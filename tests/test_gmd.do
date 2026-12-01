@@ -91,6 +91,11 @@ cap datasignature clear
 qui save "`server'/distribute/GMD_2026_10.dta", replace
 gen income_group = cond(inlist(ISO3, "USA", "FRA", "GBR"), "High income", cond(ISO3 == "MWI", "Low income", "Lower middle income"))
 label variable income_group "Income group"
+
+* Forecast flags: one that is 0 wherever the value is not a forecast (also where
+* France has no data), one that is 1 or missing
+gen forecast_nGDP = (year >= 2024) if !missing(nGDP) | ISO3 == "FRA"
+gen forecast_pop = 1 if year >= 2025 & !missing(pop)
 qui save "`server'/distribute/GMD_2026_12.dta", replace
 qui save "`server'/distribute/GMD_2027_01.dta", replace
 qui count
@@ -104,7 +109,7 @@ qui save "`server'/helpers/countrylist.dta", replace
 restore
 
 * Variable list, with and without the label column
-qui ds ISO3 countryname id year income_group, not
+qui ds ISO3 countryname id year income_group forecast_*, not
 local datavars `r(varlist)'
 tempname pv
 tempfile vl
@@ -303,7 +308,7 @@ check `=_rc==498' "an identifying variable is rejected"
 di _n "=== split downloads match the full file"
 local i = 0
 foreach call in "nGDP" "ngdp POP" "nGDP pop CPI, country(USA FRA)" "rGDP, country(USA) years(1990/2000)" ///
-    "M3, country(usa, fra gbr)" ", country(USA)" ", country(usa, fra gbr)" ", country(FRA) years(2000/2010)" {
+    "M3, country(usa, fra gbr)" "forecast_nGDP" "nGDP forecast_ngdp, country(FRA)" "forecast_pop forecast_nGDP M3, country(USA FRA) years(2000/2030)" ", country(USA)" ", country(usa, fra gbr)" ", country(FRA) years(2000/2010)" {
     local ++i
     local comma = cond(strpos(`"`call'"', ","), "", ",")
     local kind = cond(substr(trim(`"`call'"'), 1, 1) == ",", "by_country", "by_variable")
@@ -324,6 +329,22 @@ gmd, country(USA) version(2027_01)
 check `="`r(subset)'"=="by_country" & "`: char _dta[gmd_split]'`: char _dta[gmd_varorder]'"==""' "country files leave no characteristics of their own"
 gmd
 check `=_N==`N_full' & "`r(subset)'"=="" & "`r(version)'"=="2027_01"' "a call without filters reads the full file"
+
+di _n "=== forecast flags"
+gmd nGDP, country(FRA)
+local n_ngdp = _N
+gmd forecast_nGDP, country(FRA)
+check `="`r(subset)'"=="by_variable" & "`r(varlist)'"=="forecast_nGDP" & _N==`n_ngdp'' "a flag alone comes from its variable file, with the rows of its variable"
+gmd nGDP forecast_nGDP, country(FRA)
+check `="`r(varlist)'"=="nGDP forecast_nGDP" & _N==`n_ngdp'' "a flag adds no rows to its variable"
+gmd nGDP forecast_nGDP, country(FRA) version(2026_12)
+check `="`r(subset)'"=="" & _N==`n_ngdp'' "the full file gives the same rows"
+use "`server'/distribute/GMD_2027_01.dta", clear
+qui count if ISO3 == "FRA" & !missing(forecast_nGDP)
+check `=r(N) > `n_ngdp'' "(the flag itself covers more rows than the variable)"
+clear
+outhas "forecast_M3 is not a valid variable code" : gmd forecast_M3
+check `=r(found)==1 & r(rc)==498' "a flag that does not exist is rejected"
 
 di _n "=== cases that read the full file"
 cap noi gmd *GDP
