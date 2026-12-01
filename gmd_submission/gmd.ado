@@ -701,6 +701,7 @@ end
 * Stops with an error if the release has no such files; gmd then downloads the
 * full dataset. The files are built by split/split_gmd.do
 ********************************************************************************
+cap program drop gmd_load_split
 program define gmd_load_split, rclass
     syntax [anything], root(string) version(string) [country(string)]
     local base "`root'/distribute/`version'"
@@ -777,6 +778,7 @@ end
 * * and ?; prefix() is added before matching (source data name their variables
 * <source>_<variable>). Returns r(resolved) and r(invalid)
 ********************************************************************************
+cap program drop gmd_resolve_vars
 program define gmd_resolve_vars, rclass
     syntax anything [, prefix(string)]
     qui ds
