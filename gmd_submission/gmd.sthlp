@@ -1,10 +1,10 @@
 {smcl}
-{* *! version 2.1.0 29sep2026}{...}
+{* *! version 2.1.0 01dec2026}{...}
 {vieweralsosee "" "--"}{...}
 {viewerjumpto "Syntax" "gmd##syntax"}{...}
 {viewerjumpto "Description" "gmd##description"}{...}
 {viewerjumpto "Options" "gmd##options"}{...}
-{viewerjumpto "Local storage, versions, and internet access" "gmd##storage"}{...}
+{viewerjumpto "Downloads, versions, and internet access" "gmd##storage"}{...}
 {viewerjumpto "Examples" "gmd##examples"}{...}
 {viewerjumpto "Stored results" "gmd##results"}{...}
 {title:Title}
@@ -16,7 +16,7 @@
 {title:Syntax}
 
 {p 8 17 2}
-{cmdab:gmd} [{it:varlist}] [{cmd:,} {cmdab:ve:rsion(}{it:YYYY_MM|current|list}{cmd:)} {cmdab:cou:ntry(}{it:string|list}{cmd:)} {cmdab:y:ears(}{it:numlist}{cmd:)} {cmdab:inc:ome(}{it:string}{cmd:)} {cmdab:r:aw} {cmd:vars(list)} {cmdab:s:ources(}{it:string|list}{cmd:)} {cmd:cite(}{it:string}{cmd:)} {cmd:print(}{it:string}{cmd:)} {cmdab:n:etwork(}{it:string}{cmd:)} {cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} {cmd:clear}]
+{cmdab:gmd} [{it:varlist}] [{cmd:,} {cmdab:ve:rsion(}{it:YYYY_MM|current|list}{cmd:)} {cmdab:cou:ntry(}{it:string|list}{cmd:)} {cmdab:y:ears(}{it:numlist}{cmd:)} {cmdab:inc:ome(}{it:string}{cmd:)} {cmdab:r:aw} {cmd:vars(list)} {cmdab:s:ources(}{it:string|list}{cmd:)} {cmd:cite(}{it:string}{cmd:)} {cmd:print(}{it:string}{cmd:)} {cmd:clear}]
 
 {marker description}{...}
 {title:Description}
@@ -32,10 +32,10 @@ convention YYYY_MM. Like {cmd:use}, the command refuses to replace unsaved
 data in memory unless the {cmd:clear} option is specified.
 
 {pstd}
-By default the dataset is downloaded on every call and nothing is written to
-disk. Use {cmd:save()} to keep a copy in a folder of your choice; later calls
-then load that copy instead of downloading. See
-{help gmd##storage:Local storage, versions, and internet access} below.
+The data are downloaded on every call and nothing is written to disk. To
+keep a copy, save the loaded data with Stata's {cmd:save}; the data label
+records the version. See
+{help gmd##storage:Downloads, versions, and internet access} below.
 
 {pstd}
 For a summary of what changed between data versions, see the release notes at
@@ -68,8 +68,6 @@ loaded version is always printed at the end of the output.
 Type {cmd:version(current)} to load the most recent version explicitly; the output and {cmd:r(version)} then show the version this resolved to.
 To see a list of all available historical versions, type {cmd:gmd, version(list)}.
 For a summary of changes between versions, see {browse "https://www.globalmacrodata.com/data#release-notes":the release notes}.
-If a local copy of the requested version exists (see {cmd:save()}), it is loaded without any internet access; otherwise the version is downloaded.
-A requested version is never replaced by another one: if it is neither stored locally nor downloadable, {cmd:gmd} stops with an error.
 {p_end}
 
 {phang}
@@ -105,85 +103,39 @@ The entry for the database itself, {cmd:gmd, cite(GMD)}, has a {cmd:note} field 
 
 {phang}
 {cmd:print(}{it:GMD|Stata}{cmd:)} displays APA and BibTeX style citations for the {cmd:GMD} database or the {cmd:gmd} Stata command. This is primarily used by the command's interactive links.
-{cmd:print(GMD)} ends with the data version, chosen as in {cmd:cite(GMD)}; without internet access it is shown only when {cmd:version()} is given.{p_end}
-
-{phang}
-{cmd:network(}{it:string}{cmd:)} bypasses the internet connection check and forces the command to attempt a connection. Use this if the automatic check fails but you have internet access. Accepted values are {cmd:yes}, {cmd:y}, {cmd:on}, {cmd:true}, and {cmd:1} (case-insensitive); any other value, including {cmd:no}, is an error. Omit the option to leave the check in place.{p_end}
-
-{phang}
-{cmd:save(}[{it:folder}] [{cmd:,} {cmd:replace}]{cmd:)} downloads the selected version and saves it locally so it can be reloaded without downloading again. Specify a full path to an existing folder, e.g. {cmd:save("/full/path")}, or {cmd:save()} to use the current working directory. The file is named {cmd:GMD_}{it:YYYY_MM}{cmd:.dta}, where {it:YYYY_MM} is the data version (e.g. {cmd:GMD_2025_09.dta}). If that file already exists, {cmd:gmd} stops with an error unless {cmd:replace} is added, e.g. {cmd:save("/full/path", replace)} or {cmd:save(replace)}. A relative folder, e.g. {cmd:save("data")}, is taken relative to the current working directory and remembered as the full path. {cmd:save()} applies only when loading the main dataset; it cannot be combined with {cmd:raw}, {cmd:sources()}, {cmd:cite()}, {cmd:vars()}, {cmd:country(list)}, or {cmd:version(list)}. The chosen folder is remembered for future {cmd:gmd} calls; see {help gmd##storage:Local storage, versions, and internet access}.{p_end}
+{cmd:print(GMD)} ends with the data version, chosen as in {cmd:cite(GMD)}; without internet access the citation is printed without it.{p_end}
 
 {phang}
 {cmd:clear} permits replacing the data currently in memory. Like Stata's own {cmd:use}, {cmd:gmd} refuses to load data when there are unsaved changes in memory; specify {cmd:clear} to proceed and discard them. Data returned by {cmd:gmd} itself is not counted as unsaved work, so consecutive {cmd:gmd} calls do not need {cmd:clear}. Display-only calls such as {cmd:gmd, vars(list)} never touch the data in memory.{p_end}
 
 {marker storage}{...}
-{title:Local storage, versions, and internet access}
+{title:Downloads, versions, and internet access}
 
 {pstd}
-{bf:Where the data is stored.} By default {cmd:gmd} downloads the dataset on
-every call and writes nothing to disk. {cmd:save()} stores the selected
-version as {cmd:GMD_}{it:YYYY_MM}{cmd:.dta} in the folder you name (or the
-current working directory) and records that folder in a small text file,
-{cmd:gmd_datadir.txt}, in your Stata PERSONAL directory (type {cmd:sysdir} to
-see where that is). Nothing is stored in the PLUS or other system
-directories. Delete {cmd:gmd_datadir.txt} to make {cmd:gmd} forget the folder.
+{bf:Nothing is stored.} {cmd:gmd} downloads the data on every call and writes
+nothing to disk. To keep a copy, type {cmd:save} after loading, e.g.
+{cmd:save "gmd_2025_09.dta"}, and open it later with {cmd:use}. The data label
+records the version (see {help gmd##results:Stored results}), so the copy
+states which version it holds. For a reproducible project, pin the version in
+every call, e.g. {cmd:gmd nGDP pop, version(2025_09)}.
 
 {pstd}
-{bf:Which copy is loaded.} On every call {cmd:gmd} looks for local data before
-downloading, in this order: (1) the current working directory, if it contains
-a GMD file; (2) the folder recorded by the last {cmd:save()}. Only files named
-exactly {cmd:GMD_}{it:YYYY_MM}{cmd:.dta} count; other names, such as
-{cmd:GMD_backup.dta}, are ignored. Without {cmd:version()}, the most recent
-version in the first of these folders that holds one is loaded and the
-message "Loading the local version (GMD_{it:YYYY_MM})" is shown; if a newer
-version exists online, a note says so. With {cmd:version()}, the file for
-that version is looked for in the working directory and then in the
-remembered folder, and downloaded if neither holds it (without being saved
-unless {cmd:save()} is given).
-The loaded version is always printed at the end of the output.
+{bf:What is downloaded.} {cmd:gmd} downloads only what the call needs,
+provided the release offers split files: a call with a variable list
+downloads one small file per variable, and a call with {cmd:country()} alone
+downloads one file per country. The result is the same as from the full
+file, and {cmd:r(subset)} reports which files were used. The full file is
+downloaded when the call has neither a variable list nor {cmd:country()};
+when it uses {cmd:income()}, wildcards, more than 20 variables, or
+{cmd:country()} alone with more than 25 countries; and for releases without
+split files.
 
 {pstd}
-{bf:Working with several projects or versions.} Because the file name carries
-the version, several versions can sit side by side in one folder, and each
-project can keep its own copy next to its do-files. The recommended workflow
-for a reproducible project is to change to the project folder, run
-{cmd:gmd, version(}{it:YYYY_MM}{cmd:) save()} once to store that version
-there, and then pin the version in every call in the do-files, e.g.
-{cmd:gmd nGDP pop, version(}{it:YYYY_MM}{cmd:)}. Because the working
-directory is checked first, each project loads its own file and projects
-never interfere with each other. Only the {it:last} folder passed to
-{cmd:save()} is remembered; a project that relies on the remembered folder
-rather than the working directory should therefore pin {cmd:version()} so
-that a version that is absent locally is downloaded rather than silently
-replaced by another.
-
-{pstd}
-{bf:What is downloaded.} When no local copy serves a call, {cmd:gmd} downloads
-only what the call needs, provided the release offers split files: a call
-with a variable list downloads one small file per variable, and a call with
-{cmd:country()} alone downloads one file per country. The result is the same
-as from the full file, and {cmd:r(subset)} reports which files were used. The
-full file is downloaded when the call has neither a variable list nor
-{cmd:country()}; when it uses {cmd:income()}, wildcards, more than 20
-variables, or {cmd:country()} alone with more than 25 countries; when
-{cmd:save()} is specified; and for releases without split files. A data
-signature is checked and returned only when the full file is read.
-
-{pstd}
-{bf:When internet access is needed.} A call that pins a version which is
-stored locally, e.g. {cmd:gmd nGDP, version(2025_09)}, reads that file and
-does not use the internet at all. Every other call first fetches the list of
-available versions to validate {cmd:version()} and to check for updates.
-Internet access is required to download the dataset (any call without a local
-copy, or with {cmd:save()}), and for {cmd:raw}, {cmd:sources()},
-{cmd:cite()}, {cmd:vars()}, and {cmd:country(list)},
-which read helper files from the GMD server. Without internet access,
-{cmd:gmd} reports that the version list could not be reached. If no version
-is pinned (or {cmd:version(current)} is given), it loads the most recent
-local copy from the folders above if one exists and stops with an error
-otherwise. If a version is pinned and that file is not stored locally, it
-stops with an error rather than loading a different version. If the version
-check fails although you are online, add {cmd:network(yes)}.
+{bf:Internet access.} Every call needs internet access: {cmd:gmd} first
+fetches the list of available versions, to validate {cmd:version()} and to
+check for updates of the package, and then reads the data or the helper
+files from the GMD server. Without internet access it stops with an error;
+only {cmd:print()} still works.
 
 {marker examples}{...}
 {title:Examples}
@@ -191,11 +143,9 @@ check fails although you are online, add {cmd:network(yes)}.
 {phang}1. Load the latest full dataset:{p_end}
 {phang2}{cmd:. gmd}
 
-{phang}2. Save the latest version in the current working directory and load it; later calls to {cmd:gmd} in this folder reuse the file:{p_end}
-{phang2}{cmd:. gmd, save()}
-
-{phang}2b. Save a specific version in a project folder, overwriting an existing file:{p_end}
-{phang2}{cmd:. gmd, version(2025_09) save("/full/folder/path", replace)}
+{phang}2. Load two variables and keep a copy; the data label of the copy records the version:{p_end}
+{phang2}{cmd:. gmd nGDP pop}{p_end}
+{phang2}{cmd:. save "mydata.dta"}
 
 {phang}3. Load specific variables (e.g., Nominal GDP and Population):{p_end}
 {phang2}{cmd:. gmd nGDP pop}
@@ -232,16 +182,12 @@ When {cmd:gmd} loads data into memory (the main dataset, {cmd:raw}, or
 {p2col 5 16 20 2: Scalars}{p_end}
 {synopt:{cmd:r(N)}}number of observations{p_end}
 {synopt:{cmd:r(k)}}number of variables{p_end}
-{synopt:{cmd:r(verified)}}1 if the file carried a release signature and it was confirmed, 0 if it carried none (main dataset only){p_end}
 
 {p2col 5 16 20 2: Macros}{p_end}
 {synopt:{cmd:r(version)}}data version that was loaded, as {it:YYYY_MM} (main dataset and {cmd:raw}){p_end}
-{synopt:{cmd:r(datasignature)}}data signature of the full release file, computed before any filtering (main dataset only); see {helpb datasignature}{p_end}
 {synopt:{cmd:r(sources)}}name of the source that was loaded ({cmd:sources()} only){p_end}
 {synopt:{cmd:r(varlist)}}variables in memory other than {cmd:ISO3}, {cmd:year}, {cmd:id}, and {cmd:countryname}{p_end}
-{synopt:{cmd:r(origin)}}{cmd:local} if the data were read from a saved copy, {cmd:download} otherwise{p_end}
-{synopt:{cmd:r(subset)}}{cmd:by_variable} or {cmd:by_country} if the data were downloaded from the split files of a release (see below); not returned otherwise{p_end}
-{synopt:{cmd:r(filename)}}full path of the local file that was read or written, if any{p_end}
+{synopt:{cmd:r(subset)}}{cmd:by_variable} or {cmd:by_country} if the data were downloaded from the split files of a release (see {help gmd##storage:above}); not returned otherwise{p_end}
 {p2colreset}{...}
 
 {pstd}
@@ -253,20 +199,10 @@ A do-file can use these to guard against loading the wrong vintage, e.g.
 {cmd:Global Macro Database, version 2025_09}. Stata shows this label when the
 data are described with {cmd:describe} and whenever a saved copy is opened
 with {cmd:use}, so a file saved from {cmd:gmd} output, under any name and after
-any filtering, still states the version it came from. A copy stored with
-{cmd:save()} carries it as well. Data loaded with {cmd:raw} are labelled
+any filtering, still states the version it came from. Data loaded with
+{cmd:raw} are labelled
 {cmd:Global Macro Database raw data, version} {it:YYYY_MM}; source datasets
 keep the label of their file.
-
-{pstd}
-{bf:Data signatures.} Release files may carry the version they belong to and a
-data signature set when the file was built. {cmd:gmd} checks both on the full
-file before filtering and stops with an error if a local file was renamed to
-another version or edited after its release; {cmd:r(verified)} is then 1 and
-the signature is shown in the output. {cmd:r(datasignature)} is returned for
-every release, signed or not, so it can be recorded in a do-file or paper and
-compared later: the same signature means the same data. The signature is
-removed from a filtered result, since it describes the full release.
 
 {title:Authors}
 

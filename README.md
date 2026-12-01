@@ -28,7 +28,7 @@ The basic syntax is:
 gmd [varlist] [, options]
 ```
 
-Simply typing `gmd` loads the complete dataset: the most recent local copy if you saved one with `save()`, otherwise the most recent version online. The version that was loaded is printed at the end and stored in `r(version)`.
+Simply typing `gmd` downloads the complete dataset in its most recent version. The version that was loaded is printed at the end, stored in `r(version)`, and recorded in the data label.
 
 ### Options
 
@@ -43,21 +43,18 @@ Simply typing `gmd` loads the complete dataset: the most recent local copy if yo
 | `raw` | Load all raw data sources for a single specified variable. |
 | `cite(key)` | Generate BibTeX citations for a specific source. `cite(GMD)` adds the data version in a `note` field: the one given in `version()`, otherwise the most recent. |
 | `print(type)` | Display APA and Bibtex style citations for `GMD` or `Stata` command. `print(GMD)` ends with the data version, chosen the same way. |
-| `network(yes)` | Bypass internet check and force connection. |
-| `save([folder] [, replace])` | Download the selected version and save it as `GMD_YYYY_MM.dta` in `folder` (default: current working directory). `replace` is required to overwrite an existing file. |
 | `clear` | Allow `gmd` to replace unsaved data in memory (same convention as `use, clear`). |
 
-### Local storage and versions
+### Downloads and versions
 
-By default `gmd` downloads the data on every call and writes nothing to disk. `gmd, save()` stores the selected version as `GMD_YYYY_MM.dta` in the current working directory (or in the folder you pass) and remembers that folder in `gmd_datadir.txt` in your Stata PERSONAL directory. Later calls look for local data first in the current working directory and then in the remembered folder, so each project can keep its own version next to its do-files:
+`gmd` downloads the data on every call and writes nothing to disk. When a release provides split files, a call for some variables or some countries downloads only those small files. To keep a copy, save the loaded data with Stata's `save`; the data label records the version, so the copy states which version it holds:
 
 ```stata
-cd "/path/to/project"
-gmd, version(2026_09) save()      // once: downloads and stores GMD_2026_09.dta here
-gmd nGDP pop, version(2026_09)    // in do-files: loads the local file, no download
+gmd nGDP pop, version(2026_09)    // pin the version for reproducibility
+save "mydata.dta"                 // optional: keep a copy
 ```
 
-A call that pins a version stored locally needs no internet access. Otherwise, internet access is needed for the version check at the start of the call, for downloads, and for `raw`, `sources()`, `cite()`, `vars()`, and `country()`. Offline, `gmd` loads the most recent local copy if one exists, and a pinned version that is not stored locally is an error rather than being replaced by another version. See `help gmd` for details.
+Every call needs internet access. See `help gmd` for details.
 
 ## Examples
 
@@ -96,9 +93,10 @@ gmd, sources(IMF_WEO)
 gmd nGDP pop, income(UM LM) years(2010/2025)
 ```
 
-**8. Save the latest version in the current working directory for reuse:**
+**8. Keep a copy of the loaded data:**
 ```stata
-gmd, save()
+gmd nGDP pop
+save "mydata.dta"
 ```
 
 ## Documentation
