@@ -112,23 +112,17 @@ Please visit this [repository](https://github.com/KMueller-Lab/Global-Macro-Data
 
 ## Citation
 
-When using the Global Macro Database, please cite the following NBER Working Paper:
+When using the Global Macro Database, please cite the following working paper:
 
-**Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset (NBER Working Paper No. 33714).**
+**Müller, K., Xu, C., & Lehbib, M. (2026). The Very Long-Run Costs of Financial Crises. Working Paper.**
 
 BibTeX:
 ```bibtex
-@techreport{mueller2025global,
-    title = {{The Global Macro Database: A New International Macroeconomic Dataset}},
-    author = {Müller, Karsten and Xu, Chenzi and Lehbib, Mohamed and Chen, Ziliang},
-    institution = {National Bureau of Economic Research},
+@techreport{MuellerXuLehbib2026,
+    title = {{The Very Long-Run Costs of Financial Crises}},
+    author = {Müller, Karsten and Xu, Chenzi and Lehbib, Mohamed},
     type = "Working Paper",
-    series = "Working Paper Series",
-    number = "33714",
-    year = "2025",
-    month = "April",
-    doi = {10.3386/w33714},
-    URL = "http://www.nber.org/papers/w33714",
+    year = "2026",
 }
 ```
 

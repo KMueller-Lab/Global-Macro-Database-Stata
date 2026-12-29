@@ -121,7 +121,7 @@ program define gmd, rclass
         
         * Print GMD NBER Paper citation
         if strlower("`print'") == "gmd" {
-            di as text "Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset (NBER Working Paper No. 33714)."
+            di as text "Müller, K., Xu, C., & Lehbib, M. (2026). The Very Long-Run Costs of Financial Crises. Working Paper."
         }
         * Print Stata Journal citation
         else if strlower("`print'") == "stata" {
@@ -1191,7 +1191,7 @@ program define gmd, rclass
         if r(N) > 0 {
             
             * Print GMD information and relevant papers to cite 
-            di as text "Global Macro Database by Müller, Xu, Lehbib, and Chen (2025)"
+            di as text "Global Macro Database by Müller, Xu, and Lehbib (2026)"
             di as text `"Website: {browse "https://www.globalmacrodata.com"}"'
             di as text ""
             di as text "When using these data, please cite:"

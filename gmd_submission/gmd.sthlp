@@ -277,26 +277,20 @@ Please contact {browse "mailto:lehbib@u.nus.edu":lehbib@u.nus.edu} if you have a
 {title:Citation}
 
 {pstd}
-When using the Global Macro Database, please cite the following NBER Working Paper:
+When using the Global Macro Database, please cite the following working paper:
 
 {pstd}
-Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset (NBER Working Paper No. 33714).
+Müller, K., Xu, C., & Lehbib, M. (2026). The Very Long-Run Costs of Financial Crises. Working Paper.
 
 {pstd}
 BibTeX:
 
 {phang}
-{cmd:@techreport{c -(}mueller2025global,}{break}
-{cmd:    title = {c -(}{c -(}The Global Macro Database: A New International Macroeconomic Dataset{c )-}{c )-},}{break}
-{cmd:    author = {c -(}M{c -(}\"u{c )-}ller, Karsten and Xu, Chenzi and Lehbib, Mohamed and Chen, Ziliang{c )-},}{break}
-{cmd:    institution = {c -(}National Bureau of Economic Research{c )-},}{break}
+{cmd:@techreport{c -(}MuellerXuLehbib2026,}{break}
+{cmd:    title = {c -(}{c -(}The Very Long-Run Costs of Financial Crises{c )-}{c )-},}{break}
+{cmd:    author = {c -(}M{c -(}\"u{c )-}ller, Karsten and Xu, Chenzi and Lehbib, Mohamed{c )-},}{break}
 {cmd:    type = "Working Paper",}{break}
-{cmd:    series = "Working Paper Series",}{break}
-{cmd:    number = "33714",}{break}
-{cmd:    year = "2025",}{break}
-{cmd:    month = "April",}{break}
-{cmd:    doi = {c -(}10.3386/w33714{c )-},}{break}
-{cmd:    URL = "http://www.nber.org/papers/w33714",}{break}
+{cmd:    year = "2026",}{break}
 {cmd:{c )-}}
 
 {pstd}
