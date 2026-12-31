@@ -2,7 +2,7 @@
 
 `gmd` is a Stata command that provides direct access to the [Global Macro Database (GMD)](https://www.globalmacrodata.com), the world's most comprehensive source of macroeconomic statistics.
 
-The GMD represents the largest macroeconomic database harmonizing and integrating 174 sources (38 contemporary and 136 historical) into a single, consistent dataset. It covers 47 core macroeconomic variables (provided as 78 harmonized series) across 239 countries and territories, from 1086 until 2025, with projections through 2032. The `gmd` command allows you to download the latest version of the data, access historical vintages for reproducibility, and even retrieve the underlying cleaned raw data from each source.
+The GMD represents the largest macroeconomic database harmonizing and integrating 174 sources (38 contemporary and 136 historical) into a single, consistent dataset. It covers 47 core macroeconomic variables (provided as 78 harmonized series) across 239 countries and territories, from 1086 until 2025, with projections through 2031. The `gmd` command allows you to download the latest version of the data, access historical vintages for reproducibility, and even retrieve the underlying cleaned raw data from each source.
 
 ## Installation
 
