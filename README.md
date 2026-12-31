@@ -2,7 +2,7 @@
 
 `gmd` is a Stata command that provides direct access to the [Global Macro Database (GMD)](https://www.globalmacrodata.com), the world's most comprehensive source of macroeconomic statistics.
 
-The GMD represents the largest macroeconomic database harmonizing and integrating 167 sources (35 contemporary and 132 historical) into a single, consistent dataset. It covers 46 core macroeconomic variables (provided as 77 harmonized series) across 239 countries and territories, from 1086 until 2025, with projections through 2031. The `gmd` command allows you to download the latest version of the data, access historical vintages for reproducibility, and even retrieve the underlying cleaned raw data from each source.
+The GMD represents the largest macroeconomic database harmonizing and integrating 187 sources (49 contemporary and 138 historical) into a single, consistent dataset. It covers 47 core macroeconomic variables (provided as 78 harmonized series) across 239 countries and territories, from 1086 until 2025, with projections through 2031. The `gmd` command allows you to download the latest version of the data, access historical vintages for reproducibility, and even retrieve the underlying cleaned raw data from each source.
 
 ## Installation
 
@@ -112,23 +112,15 @@ Please visit this [repository](https://github.com/KMueller-Lab/Global-Macro-Data
 
 ## Citation
 
-When using the Global Macro Database, please cite the following NBER Working Paper:
-
-**Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset (NBER Working Paper No. 33714).**
+Please cite the dataset as:
 
 BibTeX:
 ```bibtex
-@techreport{mueller2025global,
-    title = {{The Global Macro Database: A New International Macroeconomic Dataset}},
-    author = {Müller, Karsten and Xu, Chenzi and Lehbib, Mohamed and Chen, Ziliang},
-    institution = {National Bureau of Economic Research},
-    type = "Working Paper",
-    series = "Working Paper Series",
-    number = "33714",
-    year = "2025",
-    month = "April",
-    doi = {10.3386/w33714},
-    URL = "http://www.nber.org/papers/w33714",
+@techreport{MuellerXuLehbib2026,
+  title  = {The Very Long-Run Costs of Financial Crises},
+  author = {M{\"u}ller, Karsten and Xu, Chenzi and Lehbib, Mohamed},
+  year   = {2026},
+  note   = {Working paper}
 }
 ```
 
